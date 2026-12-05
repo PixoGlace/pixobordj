@@ -2,7 +2,7 @@
 
 # PixoBordj — le home lab auto-hébergé
 
-Films et séries pour toute la maison, pubs bloquées, horaires de prière, tableau de bord sur un écran
+Films et séries pour toute la maison, pubs bloquées, horaires de prière (en option), tableau de bord sur un écran
 et accès depuis l'extérieur par VPN. Tout tourne **chez toi**, sans abonnement.
 
 PixoBordj existe en deux versions. Choisis selon ta machine :
@@ -16,7 +16,7 @@ PixoBordj existe en deux versions. Choisis selon ta machine :
 | Jellyfin | lecture directe (pas de transcodage matériel) | transcodage Intel Quick Sync |
 | Accès extérieur | VPN WireGuard seul, **aucun service extérieur** | VPN + Jellyfin public en HTTPS pour la famille (domaine + DuckDNS) |
 | Ports ouverts sur la box | 51820/UDP | 80, 443/TCP et 51820/UDP |
-| Services | Jellyfin, AdGuard, Prières, FileBrowser, tableau de bord, VPN | les mêmes + Vaultwarden, AFFiNE, Invidious, AirPlay, Kopia, Dockge |
+| Services | Jellyfin, AdGuard, Prières (option), FileBrowser, tableau de bord, VPN | les mêmes + Vaultwarden, AFFiNE, Invidious, AirPlay, Kopia, Dockge |
 | Sauvegardes | archive du dossier du projet | Proxmox (VM entières) + Kopia (chiffrées) |
 | Durée d'installation | une après-midi | un week-end |
 

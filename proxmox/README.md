@@ -264,7 +264,7 @@ Un conteneur léger et **isolé** : même piraté, il ne peut rien joindre dans 
 8. **Famille** : appli Jellyfin (iPhone, Android, Samsung, LG, Apple TV…) → serveur
    `https://films.mondomaine.fr` → leur identifiant.
 
-Ranger les séries : voir l'astuce « Ranger une série » du [guide Raspberry Pi](../raspberry/README.md#7-jellyfin--films-et-séries).
+Ranger les séries : voir l'astuce « Ranger une série » du [guide Raspberry Pi](../raspberry/README.md#jellyfin--formats-et-rangement).
 
 ## 8. VM 102 — docker
 
@@ -308,12 +308,12 @@ cp global.env.example global.env && nano global.env   # remplis tout
 - **AdGuard** (`http://192.168.1.30:3000` → assistant, puis `:8082`) : *Filtres* → *Réécritures DNS*
   `*.mondomaine.fr` → `192.168.1.20`. Règle le DNS `192.168.1.30` dans le DHCP de la box si elle le
   permet, sinon appareil par appareil (la Bbox ne le permet pas : voir le
-  [chapitre AdGuard du guide Pi](../raspberry/README.md#6-adguard-home--bloquer-les-pubs), mêmes pièges IPv6 et DNS sécurisé).
+  [chapitre AdGuard du guide Pi](../raspberry/README.md#6-adguard-home), mêmes pièges IPv6 et DNS sécurisé).
 - **Vaultwarden** : crée les comptes, puis `VAULTWARDEN_SIGNUPS=false` et `./pixobordj.sh up vaultwarden`.
 - **Musique** : `aplay -l` → `AUDIO_DEVICE=hw:1` → `./pixobordj.sh up audio` → « Salon » dans AirPlay.
   YouTube sans pub : appli **Yattee** → instance `http://192.168.1.30:3002`.
 - **Prières** : section *Prières* de `global.env`. Pour coller aux horaires de ta mosquée :
-  [chapitre Prières du guide Pi](../raspberry/README.md#9-prières--coller-à-sa-mosquée) (mêmes variables).
+  [chapitre Prières du guide Pi](../raspberry/README.md#option--prières) (mêmes variables).
 - **Kopia** : note `KOPIA_REPO_PASSWORD` dans Vaultwarden **et** sur papier (sans lui, les sauvegardes sont illisibles).
 
 ## 10. Pare-feu Proxmox

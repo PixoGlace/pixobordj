@@ -148,7 +148,7 @@
             </div>
             <div class="arch-node">
                 <small>VM 102 · 192.168.1.30 · 9 Go · DAC USB</small><strong>Docker</strong>
-                <div class="chips"><span>adguard</span><span>homepage</span><span>vaultwarden</span><span>affine</span><span>invidious</span><span>airplay</span><span>kopia</span><span>prieres</span></div>
+                <div class="chips"><span>adguard</span><span>homepage</span><span>vaultwarden</span><span>affine</span><span>invidious</span><span>airplay</span><span>kopia</span></div>
             </div>
         </div>
     </div>
@@ -158,7 +158,7 @@
         <li><i class="bg-mint" aria-hidden="true">⛨</i><div><strong>AdGuard Home <code>:8082</code></strong><span>Pubs et pisteurs bloqués, à la maison et en VPN.</span></div></li>
         <li><i class="bg-yellow" aria-hidden="true">⌁</i><div><strong>WireGuard <code>:51821</code></strong><span>VPN : tout ton réseau, où que tu sois.</span></div></li>
         <li><i class="bg-lilac" aria-hidden="true">✱</i><div><strong>Vaultwarden <code>vault.mondomaine.fr</code></strong><span>Gestionnaire de mots de passe, maison et VPN seulement.</span></div></li>
-        <li><i class="bg-peach" aria-hidden="true">☾</i><div><strong>Homepage + Prières <code>:3001</code></strong><span>Tableau de bord sur l'écran du serveur, horaires de prière.</span></div></li>
+        <li><i class="bg-peach" aria-hidden="true">▦</i><div><strong>Homepage <code>:3001</code></strong><span>Tableau de bord sur l'écran du serveur.</span></div></li>
         <li><i class="bg-blue" aria-hidden="true">♫</i><div><strong>Invidious + AirPlay <code>:3002</code></strong><span>YouTube sans pub et musique de l'iPhone sur les enceintes.</span></div></li>
         <li><i class="bg-mint" aria-hidden="true">✎</i><div><strong>AFFiNE <code>:3010</code></strong><span>Notes, documents et tableaux blancs.</span></div></li>
         <li><i class="bg-lilac" aria-hidden="true">⛁</i><div><strong>Kopia + FileBrowser <code>:51515</code></strong><span>Sauvegardes chiffrées, fichiers et liens de partage.</span></div></li>
@@ -405,7 +405,7 @@ cp global.env.example global.env &amp;&amp; nano global.env   <span class="c"># 
             <tr><td>Dockge</td><td><code>:5001</code> — gérer les stacks depuis le navigateur</td></tr>
             <tr><td>FileBrowser · AFFiNE</td><td><code>:8083</code> · <code>:3010</code></td></tr>
             <tr><td>Invidious · Pinchflat</td><td><code>:3002</code> · <code>:8945</code></td></tr>
-            <tr><td>Kopia · Prières</td><td><code>:51515</code> · <code>:8090</code></td></tr>
+            <tr><td>Kopia</td><td><code>:51515</code></td></tr>
             <tr><td>Vaultwarden</td><td><code>https://vault.mondomaine.fr</code></td></tr>
             <tr><td>AirPlay</td><td>« Salon » dans le Centre de contrôle de l'iPhone</td></tr>
         </tbody>
@@ -416,7 +416,6 @@ cp global.env.example global.env &amp;&amp; nano global.env   <span class="c"># 
             sinon appareil par appareil (voir le <a href="raspberry.html#adguard">chapitre AdGuard du guide Pi</a> et ses pièges IPv6 / DNS sécurisé).</li>
         <li><strong>Vaultwarden</strong> : crée les comptes, puis <code>VAULTWARDEN_SIGNUPS=false</code> et <code>./pixobordj.sh up vaultwarden</code>.</li>
         <li><strong>Musique</strong> : <code>aplay -l</code> → <code>AUDIO_DEVICE=hw:1</code> → <code>./pixobordj.sh up audio</code>. YouTube sans pub : appli <strong>Yattee</strong> → instance <code>http://192.168.1.30:3002</code>.</li>
-        <li><strong>Prières</strong> : section Prières de <code>global.env</code> ; pour coller à ta mosquée, mêmes réglages que le <a href="raspberry.html#prieres">guide Pi</a>.</li>
     </ul>
     <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Attention</span>Note <code>KOPIA_REPO_PASSWORD</code> dans Vaultwarden <strong>et</strong> sur papier : sans lui, les sauvegardes sont illisibles.</p></div></div>
     <div class="table-wrap"><table>
@@ -471,7 +470,6 @@ bash /root/hote/install-kiosk.sh       <span class="c"># affichage plein écran 
         <thead><tr><th>Zone</th><th>Contenu</th></tr></thead>
         <tbody>
             <tr><td>Bandeau</td><td>Date et heure, CPU / RAM / température / uptime, météo.</td></tr>
-            <tr><td>Prières</td><td>Prochaine prière + compte à rebours, horaires du jour.</td></tr>
             <tr><td>Serveur · Stockage</td><td>Graphiques CPU, mémoire, réseau ; disques système, données et Kopia.</td></tr>
             <tr><td>Machines</td><td>Proxmox (VM/LXC actives), passerelle, Jellyfin, VM docker.</td></tr>
             <tr><td>Activité</td><td>Jellyfin, AdGuard, dernières sauvegardes Kopia.</td></tr>
@@ -481,7 +479,7 @@ bash /root/hote/install-kiosk.sh       <span class="c"># affichage plein écran 
         <li><strong>Thème</strong> : <code>stacks/infra/homepage/config/custom.css</code> (variables <code>--lg-*</code>), aux couleurs du logo. Le logo et le favicon sont dans <code>stacks/infra/homepage/images/</code> (servis sous <code>/images/</code>).</li>
         <li><strong>Mascotte et personnage</strong> : <code>config/custom.js</code> les place dans le bandeau du haut ; ils suivent l'état Docker des services. Leurs images sont une copie d'<code>animation/</code> dans <code>images/sprites/</code> : si tu modifies les sprites, recopie-les.</li>
         <li><strong>Zoom</strong> : choisi selon la résolution ; pour forcer : <code>bash /root/hote/install-kiosk.sh "" 1.1</code>.</li>
-        <li><strong>Écran</strong> : <code>ecran off</code> / <code>ecran on</code>. Page des prières seule : <code>bash /root/hote/install-kiosk.sh http://192.168.1.30:8090</code>.</li>
+        <li><strong>Écran</strong> : <code>ecran off</code> / <code>ecran on</code>.</li>
     </ul>
 </article>
 

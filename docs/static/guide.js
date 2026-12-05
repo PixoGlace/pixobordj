@@ -59,6 +59,11 @@ function refresh() {
         ch.querySelector(".chapter-num").textContent = ok ? "✓" : ch.dataset.num;
         ch.querySelector(".done-toggle input").checked = ok;
         links.get(ch.id)?.classList.toggle("is-done", ok);
+        const bubble = ch.querySelector(".bubble");
+        if (bubble) {
+            bubble.dataset.text ??= bubble.innerHTML;
+            bubble.innerHTML = ok ? "Bien joué, étape terminée ! On passe à la suite ?" : bubble.dataset.text;
+        }
     });
     const n = steps.filter((ch) => done.includes(ch.id)).length;
     const text = document.querySelector("#progress-text");
@@ -67,7 +72,8 @@ function refresh() {
     if (bar) bar.style.width = `${steps.length ? (100 * n) / steps.length : 0}%`;
 }
 
-chapters.forEach((ch, i) => {
+// La page Référence se consulte dans le désordre : ni cases ni « étape suivante »
+if (document.body.dataset.guide !== "reference") chapters.forEach((ch, i) => {
     const end = document.createElement("div");
     end.className = "step-end";
     if (steps.includes(ch)) {
@@ -79,6 +85,11 @@ chapters.forEach((ch, i) => {
             done = e.target.checked ? [...new Set([...done, ch.id])] : done.filter((id) => id !== ch.id);
             try { localStorage.setItem(KEY, JSON.stringify(done)); } catch (err) {}
             refresh();
+            const perso = ch.querySelector(".perso");
+            if (perso && e.target.checked) {   // petit saut de joie, puis retour à l'attente
+                perso.classList.add("is-happy");
+                setTimeout(() => perso.classList.remove("is-happy"), 1350);
+            }
         });
         end.append(label);
     }

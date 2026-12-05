@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="PixoBordj : un home lab complet sur Raspberry Pi 4. Jellyfin, AdGuard Home, horaires de prière, tableau de bord et VPN WireGuard, sans service extérieur. Le guide pas à pas.">
+    <meta name="description" content="PixoBordj : un home lab complet sur Raspberry Pi 4. Jellyfin, AdGuard Home, tableau de bord et VPN WireGuard, sans service extérieur. Le guide pas à pas.">
     <meta name="theme-color" content="#f7f7f5" id="theme-color">
     <script>
         (() => {
@@ -19,7 +19,7 @@
     <meta property="og:locale" content="fr_FR">
     <meta property="og:site_name" content="PixoGlace">
     <meta property="og:title" content="PixoBordj — Le home lab qui tient dans la main">
-    <meta property="og:description" content="Films, pubs bloquées, prières, tableau de bord et VPN sur un Raspberry Pi 4. Le guide complet.">
+    <meta property="og:description" content="Films, pubs bloquées, tableau de bord et VPN sur un Raspberry Pi 4. Le guide complet.">
     <meta property="og:image" content="static/assets/tableau.webp">
     <link rel="icon" type="image/svg+xml" href="static/assets/pixobordj-icon.svg">
     <link rel="stylesheet" href="static/style.css">
@@ -42,7 +42,7 @@
     <nav aria-label="Navigation principale">
         <a href="#apercu">Vue d'ensemble</a>
         <a href="#materiel">Étapes</a>
-        <a href="#depannage">Dépannage</a>
+        <a href="reference.html">Référence</a>
         <a href="proxmox.html">Guide Proxmox</a>
     </nav>
     <div class="header-actions">
@@ -67,13 +67,13 @@
         <div>
             <p class="kicker">Guide pas à pas · Raspberry Pi 4</p>
             <h1 id="hero-title">Monter son home lab <em>sur un Raspberry Pi.</em></h1>
-            <p class="lead">Films et séries pour toute la maison, pubs bloquées, horaires de prière, un tableau de bord
+            <p class="lead">Films et séries pour toute la maison, pubs bloquées, un tableau de bord
                 sur l'écran du salon et un VPN pour tout retrouver en déplacement. Sans abonnement ni service extérieur,
                 une étape après l'autre.</p>
             <ul class="meta">
                 <li><b aria-hidden="true">⏱</b>Une après-midi</li>
-                <li><b aria-hidden="true">◎</b>Niveau débutant</li>
-                <li><b aria-hidden="true">☰</b>13 étapes</li>
+                <li><b aria-hidden="true">◎</b>À l'aise avec un terminal</li>
+                <li><b aria-hidden="true">☰</b>11 étapes</li>
                 <li><b aria-hidden="true">↻</b>Mis à jour en novembre 2026</li>
             </ul>
             <div class="hero-actions">
@@ -90,7 +90,7 @@
                 <li>Un PC avec un terminal (Linux, macOS ou Windows)</li>
                 <li>L'accès à l'interface de la box</li>
             </ul>
-            <p>Aucune connaissance de Docker requise : chaque commande est expliquée et se copie en un clic.</p>
+            <p>Chaque commande se copie en un clic. Ce qu'on consulte après l'installation est dans la <a class="text-link" href="reference.html">Référence</a>.</p>
         </aside>
     </div>
 </section>
@@ -100,7 +100,7 @@
     <div class="guide">
         <nav class="toc" aria-label="Sommaire du guide">
             <p class="toc-title">Sommaire</p>
-            <div class="toc-progress"><span id="progress-text">0 / 13 étapes terminées</span><div class="bar"><span id="progress-bar"></span></div></div>
+            <div class="toc-progress"><span id="progress-text">0 / 11 étapes terminées</span><div class="bar"><span id="progress-bar"></span></div></div>
             <ol>
                 <li><a href="#apercu">Vue d'ensemble</a></li>
                 <li><a href="#materiel">Matériel</a></li>
@@ -111,13 +111,12 @@
                 <li><a href="#adguard">AdGuard Home</a></li>
                 <li><a href="#jellyfin">Jellyfin</a></li>
                 <li><a href="#filebrowser">FileBrowser</a></li>
-                <li><a href="#prieres">Prières</a></li>
                 <li><a href="#tableau">Tableau de bord</a></li>
                 <li><a href="#vpn">VPN WireGuard</a></li>
                 <li><a href="#ecran">Écran du Pi</a></li>
-                <li><a href="#quotidien">Au quotidien</a></li>
-                <li><a href="#depannage">Dépannage</a></li>
+
             </ol>
+            <p class="toc-title"><a href="reference.html">Référence</a></p>
         </nav>
 
         <div class="chapters">
@@ -126,18 +125,17 @@
 <article class="chapter" id="apercu" data-intro>
     <span class="chapter-num">00</span>
     <div class="chapter-head"><small>Pour commencer</small><h2>Ce que tu vas construire</h2></div>
-    <p>Un seul Raspberry Pi fait tourner six services dans Docker. Voici le tableau de bord que tu auras à la fin, sur un écran 16:9.</p>
+    <p>Un seul Raspberry Pi fait tourner cinq services dans Docker. Voici le tableau de bord que tu auras à la fin, sur un écran 16:9.</p>
     <figure class="figure-shot">
         <img src="static/assets/tableau.webp" width="1920" height="1080"
-             alt="Tableau de bord PixoBordj : horloge, prochaine prière, calendrier avec fêtes, état du Raspberry Pi, conteneurs, VPN, AdGuard et Jellyfin">
+             alt="Tableau de bord PixoBordj : horloge, calendrier avec jours fériés, état du Raspberry Pi, conteneurs, VPN, AdGuard et Jellyfin">
         <figcaption>Le tableau de bord (données de démonstration).</figcaption>
     </figure>
     <h3>Les services</h3>
     <ul class="services">
         <li><i class="bg-blue" aria-hidden="true">▶</i><div><strong>Jellyfin <code>:8096</code></strong><span>Films, séries, animés et musique sur la télé, le téléphone ou le PC.</span></div></li>
         <li><i class="bg-mint" aria-hidden="true">⛨</i><div><strong>AdGuard Home <code>:8082</code></strong><span>Bloque pubs et pisteurs pour tout un appareil, au niveau du DNS.</span></div></li>
-        <li><i class="bg-peach" aria-hidden="true">☾</i><div><strong>Prières <code>:8090</code></strong><span>Horaires calculés sur le Pi, réglables pour coller à ta mosquée.</span></div></li>
-        <li><i class="bg-lilac" aria-hidden="true">▦</i><div><strong>Tableau de bord <code>:3001</code></strong><span>Prières, calendrier, santé du Pi, conteneurs, VPN, AdGuard, Jellyfin.</span></div></li>
+        <li><i class="bg-lilac" aria-hidden="true">▦</i><div><strong>Tableau de bord <code>:3001</code></strong><span>Calendrier, météo, santé du Pi, conteneurs, VPN, AdGuard, Jellyfin.</span></div></li>
         <li><i class="bg-yellow" aria-hidden="true">⌁</i><div><strong>VPN WireGuard <code>:51820</code></strong><span>Ton téléphone « à la maison » où que tu sois, profils par QR code.</span></div></li>
         <li><i class="bg-blue" aria-hidden="true">⇪</i><div><strong>FileBrowser <code>:8083</code></strong><span>Dépose et range tes films depuis un navigateur.</span></div></li>
     </ul>
@@ -158,7 +156,7 @@
                 <small>Raspberry Pi 4 · 192.168.1.87 · Docker</small>
                 <strong>Stack « pixobordj-pi »</strong>
                 <div class="chips">
-                    <span>jellyfin</span><span>adguardhome</span><span>prieres</span><span>filebrowser</span>
+                    <span>jellyfin</span><span>adguardhome</span><span>filebrowser</span>
                     <span>tableau</span><span class="chip-open">wg-easy</span><span>socket-proxy</span>
                 </div>
             </div>
@@ -172,7 +170,10 @@
 <article class="chapter" id="materiel">
     <span class="chapter-num">01</span>
     <div class="chapter-head"><small>Étape 1</small><h2>Matériel</h2></div>
-    <p>Un Pi 4 suffit largement, à condition de bien l'alimenter et de le garder au frais.</p>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Un Pi 4 suffit largement, à condition de bien l'alimenter et de le garder au frais.</p>
+    </div>
     <div class="table-wrap"><table>
         <thead><tr><th>Élément</th><th>Pourquoi</th></tr></thead>
         <tbody>
@@ -190,419 +191,456 @@
 <!-- 02 -->
 <article class="chapter" id="systeme">
     <span class="chapter-num">02</span>
-    <div class="chapter-head"><small>Étape 2</small><h2>Installer Raspberry Pi OS</h2></div>
-    <p>La version Lite, sans bureau : tout se pilote depuis le PC.</p>
-    <ol>
-        <li>Sur le PC, <strong>Raspberry Pi Imager</strong> → <span class="ui">Raspberry Pi 4</span> →
-            <span class="ui">Raspberry Pi OS Lite (64-bit)</span> → ta carte SD ou ton SSD.</li>
-        <li>À <span class="ui">Modifier les réglages</span>, réponds <strong>Oui</strong> : nom d'hôte <code>pixobordj-pi</code>,
-            utilisateur <code>pixobordj</code> et son mot de passe, fuseau <code>Europe/Paris</code>, clavier <code>fr</code>.</li>
-        <li>Onglet <span class="ui">Services</span> → coche <strong>Activer SSH</strong>.</li>
-        <li>Branche l'Ethernet, démarre le Pi, patiente deux minutes.</li>
-        <li>Dans la Bbox, trouve <code>pixobordj-pi</code> et <strong>réserve son IP</strong> (baux DHCP statiques) : 192.168.1.87.</li>
-    </ol>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC</div>
+    <div class="chapter-head"><small>Étape 2 · 20 min</small><h2>Installer le système</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Raspberry Pi OS Lite, SSH activé, IP fixe. À la fin, le Pi se pilote en SSH depuis le PC.</p>
+    </div>
+    <figure class="figure-schema"><img src="static/assets/schemas/systeme.svg" width="900" height="250" loading="lazy"
+        alt="Schéma : le PC écrit Raspberry Pi OS Lite avec SSH sur la carte, le Pi démarre en Ethernet sur la box qui lui réserve 192.168.1.87, puis le PC s'y connecte avec ssh pixobordj@192.168.1.87"></figure>
+    <ol class="todo">
+        <li>
+            <p><strong>Flasher la carte</strong> avec <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> :
+                <span class="ui">Raspberry Pi 4</span>, <span class="ui">Raspberry Pi OS Lite (64-bit)</span>, ta carte SD ou ton SSD.
+                Dans <span class="ui">Modifier les réglages</span> :</p>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Réglage</th><th>Valeur</th></tr></thead>
+                <tbody>
+                    <tr><td>Nom d'hôte</td><td><code>pixobordj-pi</code></td></tr>
+                    <tr><td>Utilisateur</td><td><code>pixobordj</code> + mot de passe</td></tr>
+                    <tr><td>Fuseau / clavier</td><td><code>Europe/Paris</code> / <code>fr</code></td></tr>
+                    <tr><td><span class="ui">Services</span></td><td><strong>Activer SSH</strong> (mot de passe)</td></tr>
+                </tbody>
+            </table></div>
+        </li>
+        <li>
+            <p><strong>Démarrer le Pi</strong> en Ethernet sur la box. Le premier démarrage prend environ deux minutes.</p>
+        </li>
+        <li>
+            <p><strong>Fixer son IP</strong> : dans la Bbox (<code>http://192.168.1.254</code>), bail DHCP statique
+                <code>pixobordj-pi</code> → <code>192.168.1.87</code>. Redémarre le Pi pour qu'il la prenne.</p>
+        </li>
+        <li>
+            <p><strong>Se connecter.</strong></p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le PC</div>
 <pre>ssh pixobordj@192.168.1.87</pre></div>
-    <div class="note note-warn"><b aria-hidden="true">!</b><div>
-        <p><span class="note-label">Attention</span><strong>« Connection refused » ?</strong> SSH n'a pas été activé dans l'Imager : refais la carte en cochant l'option.
-            Après une réinstallation, « host key changed » se règle avec <code>ssh-keygen -R 192.168.1.87</code>.</p>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>L'invite <code>pixobordj@pixobordj-pi:~ $</code>.</p>
     </div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>Connection refused</strong> : SSH non activé, reflasher en cochant l'option.</li>
+        <li><strong>Timeout</strong> : Pi pas encore démarré ou autre IP, voir la liste des appareils de la box.</li>
+        <li><strong>Host key changed</strong> après réinstallation : <code>ssh-keygen -R 192.168.1.87</code>.</li>
+    </ul></div></details></div>
 </article>
 
 <!-- 03 -->
 <article class="chapter" id="preparer">
     <span class="chapter-num">03</span>
-    <div class="chapter-head"><small>Étape 3</small><h2>Préparer le Pi</h2></div>
-    <p>Mises à jour automatiques, Docker, bonne heure, et mesure de la mémoire par conteneur.</p>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi</div>
+    <div class="chapter-head"><small>Étape 3 · 15 min</small><h2>Préparer le Pi</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Mises à jour, Docker, fuseau horaire et mesure de la mémoire par conteneur. Un bloc à la fois.</p>
+    </div>
+    <ol class="todo">
+        <li>
+            <p><strong>Mettre à jour</strong> et activer les mises à jour de sécurité automatiques
+                (<code>gdisk</code> sert à l'étape 4).</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
 <pre>sudo apt update &amp;&amp; sudo apt full-upgrade -y
-<span class="c"># mises à jour de sécurité automatiques</span>
-sudo apt install -y unattended-upgrades gdisk &amp;&amp; sudo dpkg-reconfigure -f noninteractive unattended-upgrades
-<span class="c"># Docker</span>
-curl -fsSL https://get.docker.com | sudo sh
-sudo usermod -aG docker $USER
-<span class="c"># heure française (sinon horloge et prières décalées)</span>
-sudo timedatectl set-timezone Europe/Paris
-<span class="c"># mémoire par conteneur (désactivée par défaut sur Raspberry Pi OS)</span>
+sudo apt install -y unattended-upgrades gdisk
+sudo dpkg-reconfigure -f noninteractive unattended-upgrades</pre></div>
+        </li>
+        <li>
+            <p><strong>Installer Docker</strong> et l'utiliser sans <code>sudo</code>.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER</pre></div>
+        </li>
+        <li>
+            <p><strong>Fuseau et cgroups.</strong> Sans le fuseau, l'horloge est décalée. Sans <code>cgroup_memory</code>
+                (coupé par défaut sur Raspberry Pi OS), le tableau n'affiche pas la RAM des conteneurs.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>sudo timedatectl set-timezone Europe/Paris
 grep -q cgroup_memory /boot/firmware/cmdline.txt || \
   sudo sed -i '1 s/$/ cgroup_enable=memory cgroup_memory=1/' /boot/firmware/cmdline.txt
 sudo reboot</pre></div>
-    <p>Reconnecte-toi puis vérifie : <code>docker run --rm hello-world</code> (sans <code>sudo</code>) et <code>date</code>.
-        Le port 53 est libre par défaut sur Raspberry Pi OS : rien à faire pour AdGuard.</p>
+        </li>
+        <li>
+            <p><strong>Vérifier</strong> après reconnexion.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>docker run --rm hello-world
+date</pre></div>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>Hello from Docker!</code>, sans <code>sudo</code>, et l'heure en <code>CET</code> / <code>CEST</code>.</p>
+    </div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>permission denied … docker.sock</strong> : le groupe <code>docker</code> n'est pris qu'à la connexion suivante, <code>exit</code> puis reconnecte-toi.</li>
+        <li><strong>Could not get lock</strong> : <code>unattended-upgrades</code> tourne déjà, attends puis relance.</li>
+    </ul></div></details></div>
 </article>
 
 <!-- 04 -->
 <article class="chapter" id="disque">
     <span class="chapter-num">04</span>
-    <div class="chapter-head"><small>Étape 4</small><h2>Disque des médias</h2></div>
-    <p>On formate le disque USB en ext4 et on le monte au démarrage sur <code>/mnt/data</code>.</p>
-    <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Attention</span><strong>Ces commandes effacent le disque.</strong> Vérifie la lettre avec <code>lsblk</code> (la taille aide : ~931,5G pour 1 To). Surtout pas le disque du système.</p></div></div>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi</div>
-<pre>lsblk                                   <span class="c"># repère le disque, ex. /dev/sda</span>
-sudo sgdisk -Z /dev/sda &amp;&amp; sudo sgdisk -n1:0:0 /dev/sda &amp;&amp; sudo mkfs.ext4 -L data /dev/sda1
-sudo mkdir -p /mnt/data
+    <div class="chapter-head"><small>Étape 4 · 10 min</small><h2>Disque des médias</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Le disque USB devient <code>/mnt/data</code>, monté à chaque démarrage. Jellyfin le lit, FileBrowser y écrit.</p>
+    </div>
+    <figure class="figure-schema"><img src="static/assets/schemas/disque.svg" width="900" height="235" loading="lazy"
+        alt="Schéma : disque USB /dev/sda, partition /dev/sda1 en ext4 étiquetée data, montée sur /mnt/data avec les dossiers films, series, animes et musique, lus par Jellyfin et modifiés par FileBrowser"></figure>
+    <div class="note note-warn"><span class="sprite bot bot-warn" aria-hidden="true"></span><div><p><span class="note-label">Attention</span><strong>Ces commandes effacent le disque.</strong>
+        Vérifie son nom avant de continuer, et surtout pas celui du système.</p></div></div>
+    <ol class="todo">
+        <li>
+            <p><strong>Repérer le disque.</strong> La taille aide : environ 931,5G pour 1 To. Les commandes suivantes supposent <code>/dev/sda</code>.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>lsblk</pre></div>
+        </li>
+        <li>
+            <p><strong>Partitionner et formater</strong> en ext4, avec l'étiquette <code>data</code>.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>sudo sgdisk -Z /dev/sda &amp;&amp; sudo sgdisk -n1:0:0 /dev/sda
+sudo mkfs.ext4 -L data /dev/sda1</pre></div>
+        </li>
+        <li>
+            <p><strong>Monter au démarrage.</strong> <code>nofail</code> : si le disque est débranché, le Pi démarre quand même.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>sudo mkdir -p /mnt/data
 echo 'LABEL=data /mnt/data ext4 defaults,nofail 0 2' | sudo tee -a /etc/fstab
-sudo systemctl daemon-reload &amp;&amp; sudo mount -a
-sudo mkdir -p /mnt/data/media/{films,series,animes,musique}
+sudo systemctl daemon-reload &amp;&amp; sudo mount -a</pre></div>
+        </li>
+        <li>
+            <p><strong>Créer les dossiers des médias</strong>, à ton nom.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>sudo mkdir -p /mnt/data/media/{films,series,animes,musique}
 sudo chown -R $USER: /mnt/data/media
 df -h /mnt/data</pre></div>
-    <p><code>nofail</code> : si le disque est débranché, le Pi démarre quand même.</p>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>df</code> montre <code>/dev/sda1</code> monté sur <code>/mnt/data</code>, avec la taille du disque.</p>
+    </div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>/mnt/data vide après un redémarrage</strong> : vérifie la ligne avec <code>grep data /etc/fstab</code>, puis <code>sudo mount -a</code>.</li>
+        <li><strong>Le disque se déconnecte tout seul</strong> : pas assez de courant, voir le hub alimenté à l'étape 1.</li>
+    </ul></div></details></div>
 </article>
 
 <!-- 05 -->
 <article class="chapter" id="installer">
     <span class="chapter-num">05</span>
-    <div class="chapter-head"><small>Étape 5</small><h2>Installer PixoBordj</h2></div>
-    <p>On copie tout le projet : le Pi réutilise l'application des prières et le script d'écran.</p>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC puis Pi</div>
-<pre><span class="c"># depuis le PC, dans le dossier qui contient pixobordj/</span>
-scp -r pixobordj pixobordj@192.168.1.87:
-<span class="c"># sur le Pi</span>
-sudo mv ~/pixobordj /opt/pixobordj &amp;&amp; cd /opt/pixobordj/raspberry
+    <div class="chapter-head"><small>Étape 5 · 15 min</small><h2>Installer PixoBordj</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">On copie le projet sur le Pi, on remplit <code>.env</code>, et Docker lance tous les services d'un coup.</p>
+    </div>
+    <ol class="todo">
+        <li>
+            <p><strong>Copier le projet</strong> depuis le dossier qui contient <code>pixobordj/</code>.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le PC</div>
+<pre>scp -r pixobordj pixobordj@192.168.1.87:</pre></div>
+        </li>
+        <li>
+            <p><strong>Le ranger dans /opt</strong> et créer le fichier de réglages.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>sudo mv ~/pixobordj /opt/pixobordj &amp;&amp; cd /opt/pixobordj/raspberry
 cp .env.example .env &amp;&amp; nano .env</pre></div>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Variable de .env</th><th>Valeur</th></tr></thead>
-        <tbody>
-            <tr><td><code>PUID</code> / <code>PGID</code></td><td>Ton utilisateur (commande <code>id</code>, en général 1000).</td></tr>
-            <tr><td><code>PI_HOST</code></td><td><code>192.168.1.87</code></td></tr>
-            <tr><td><code>MEDIA_PATH</code></td><td><code>/mnt/data/media</code></td></tr>
-            <tr><td><code>PRAYER_CITY</code>, <code>PRAYER_LAT</code>, <code>PRAYER_LON</code></td><td>Ta ville et ses coordonnées (clic droit dans une carte en ligne).</td></tr>
-        </tbody>
-    </table></div>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi</div>
-<pre><span class="c"># dossiers à ton nom (sinon Docker les crée en root et Jellyfin / FileBrowser plantent)</span>
-mkdir -p jellyfin/config jellyfin/cache filebrowser/database filebrowser/config wireguard
-docker compose up -d --build     <span class="c"># 1er lancement : quelques minutes</span>
-docker compose ps                <span class="c"># tout doit être « running »</span></pre></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Variable</th><th>Valeur</th></tr></thead>
+                <tbody>
+                    <tr><td><code>PUID</code> / <code>PGID</code></td><td>Ton utilisateur (commande <code>id</code>, en général 1000).</td></tr>
+                    <tr><td><code>PI_HOST</code></td><td><code>192.168.1.87</code></td></tr>
+                    <tr><td><code>MEDIA_PATH</code></td><td><code>/mnt/data/media</code></td></tr>
+                    <tr><td><code>CITY</code>, <code>LAT</code>, <code>LON</code></td><td>Ta ville et ses coordonnées, pour la météo (clic droit dans une carte en ligne).</td></tr>
+                </tbody>
+            </table></div>
+            <p>Les identifiants du tableau viendront aux étapes 9 et 10. Toutes les variables : <a href="reference.html#variables">Référence · Variables</a>.</p>
+        </li>
+        <li>
+            <p><strong>Lancer les services.</strong> Les dossiers sont créés à ton nom avant, sinon Docker les crée en root et Jellyfin ou FileBrowser plantent.
+                Le premier lancement prend quelques minutes.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>mkdir -p jellyfin/config jellyfin/cache filebrowser/database filebrowser/config wireguard
+docker compose up -d --build
+docker compose ps</pre></div>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>adguardhome</code>, <code>filebrowser</code>, <code>jellyfin</code>, <code>socket-proxy</code>,
+            <code>tableau</code> et <code>wg-easy</code> en <code>running</code>.</p>
+    </div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>Jellyfin ou FileBrowser redémarre en boucle</strong> : dossiers créés en root.
+            <code>sudo chown -R $USER: jellyfin filebrowser</code> puis <code>docker compose up -d</code>.</li>
+        <li><strong>Un service s'arrête</strong> : <code>docker compose logs nom-du-service</code>.</li>
+    </ul></div></details></div>
 </article>
 
 <!-- 06 -->
 <article class="chapter" id="adguard">
     <span class="chapter-num">06</span>
-    <div class="chapter-head"><small>Étape 6</small><h2>AdGuard Home</h2></div>
-    <p>Un DNS qui répond « rien » aux domaines publicitaires : les pubs disparaissent, même dans les applis.</p>
-    <h3>Premier réglage</h3>
-    <ol>
-        <li><code>http://192.168.1.87:3000</code> → assistant. Interface d'administration : <strong>toutes les interfaces, port 80</strong>.
-            Serveur DNS : <strong>toutes les interfaces, port 53</strong>.</li>
-        <li>L'assistant montre des adresses d'exemple (parfois 192.168.1.1) : ignore-les, le Pi est en <strong>192.168.1.87</strong>.</li>
-        <li>Ensuite, l'interface se trouve sur <code>http://192.168.1.87:8082</code>.</li>
-        <li><span class="ui">Filtres</span> → <span class="ui">Listes de blocage DNS</span> → ajoute <strong>AdAway</strong> et <strong>AdGuard French adservers</strong>.</li>
+    <div class="chapter-head"><small>Étape 6 · 20 min</small><h2>AdGuard Home</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">AdGuard répond « rien » aux domaines de pub. On le configure, puis on le déclare comme DNS sur chaque appareil à protéger : la box reste intacte.</p>
+    </div>
+    <figure class="figure-schema"><img src="static/assets/schemas/dns.svg" width="900" height="290" loading="lazy"
+        alt="Schéma : un appareil réglé envoie ses requêtes DNS à AdGuard sur le Pi, qui répond 0.0.0.0 pour doubleclick.net et normalement pour les autres domaines ; les autres appareils gardent le DNS de la box"></figure>
+    <ol class="todo">
+        <li>
+            <p><strong>Lancer l'assistant</strong> sur <code>http://192.168.1.87:3000</code> :</p>
+            <ul>
+                <li>Interface d'administration : <strong>toutes les interfaces, port 80</strong>.</li>
+                <li>Serveur DNS : <strong>toutes les interfaces, port 53</strong>.</li>
+                <li>Ignore les adresses d'exemple (parfois 192.168.1.1) : le Pi est en <strong>192.168.1.87</strong>.</li>
+            </ul>
+            <p>Ensuite, l'interface se trouve sur <code>http://192.168.1.87:8082</code>.</p>
+        </li>
+        <li>
+            <p><strong>Ajouter les listes</strong> : <span class="ui">Filtres</span> → <span class="ui">Listes de blocage DNS</span> →
+                <strong>AdAway</strong> et <strong>AdGuard French adservers</strong>.</p>
+        </li>
+        <li>
+            <p><strong>Régler le DNS des appareils à protéger.</strong> La Bbox ne permet pas de changer le DNS qu'elle distribue.</p>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Appareil</th><th>Réglage</th></tr></thead>
+                <tbody>
+                    <tr><td>iPhone / iPad</td><td>Réglages → Wi-Fi → (i) → Configurer le DNS → Manuel → <code>192.168.1.87</code></td></tr>
+                    <tr><td>Android</td><td>Wi-Fi → réseau → Modifier → IP statique → DNS 1 <code>192.168.1.87</code></td></tr>
+                    <tr><td>Windows</td><td>Paramètres → Réseau → Modifier les options DNS → Manuel → IPv4 <code>192.168.1.87</code></td></tr>
+                    <tr><td>Linux</td><td><code>nmcli con mod "NOM" ipv4.dns 192.168.1.87 ipv4.ignore-auto-dns yes &amp;&amp; nmcli con up "NOM"</code></td></tr>
+                    <tr><td>Télé / console</td><td>Réglages réseau → DNS manuel <code>192.168.1.87</code></td></tr>
+                </tbody>
+            </table></div>
+        </li>
+        <li>
+            <p><strong>Fermer les deux contournements.</strong> L'IPv6 : la Bbox annonce aussi son DNS en IPv6, désactive l'IPv6 dans la box (ou sur l'appareil).
+                Le DNS sécurisé du navigateur : Chrome/Edge → Confidentialité → « Utiliser un DNS sécurisé » désactivé ; Firefox → « DNS via HTTPS » désactivé.</p>
+        </li>
+        <li>
+            <p><strong>Vérifier</strong> depuis un appareil réglé.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur un appareil réglé</div>
+<pre>nslookup doubleclick.net</pre></div>
+        </li>
     </ol>
-    <h3>Faire passer les appareils par AdGuard</h3>
-    <p>La Bbox ne permet pas de changer le DNS qu'elle distribue, et on ne touche pas à son DHCP.
-        On règle donc le DNS sur chaque appareil à protéger.</p>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Appareil</th><th>Réglage</th></tr></thead>
-        <tbody>
-            <tr><td>iPhone / iPad</td><td>Réglages → Wi-Fi → (i) → Configurer le DNS → Manuel → <code>192.168.1.87</code></td></tr>
-            <tr><td>Android</td><td>Wi-Fi → réseau → Modifier → IP statique → DNS 1 <code>192.168.1.87</code></td></tr>
-            <tr><td>Windows</td><td>Paramètres → Réseau → Modifier les options DNS → Manuel → IPv4 <code>192.168.1.87</code></td></tr>
-            <tr><td>Linux</td><td><code>nmcli con mod "NOM" ipv4.dns 192.168.1.87 ipv4.ignore-auto-dns yes &amp;&amp; nmcli con up "NOM"</code></td></tr>
-            <tr><td>Télé / console</td><td>Réglages réseau → DNS manuel <code>192.168.1.87</code></td></tr>
-        </tbody>
-    </table></div>
-    <div class="note note-info"><b aria-hidden="true">i</b><div>
-        <p><span class="note-label">Bon à savoir</span><strong>Deux pièges qui contournent AdGuard.</strong> L'<strong>IPv6</strong> : la Bbox annonce aussi son DNS en IPv6, désactive l'IPv6 dans la box (ou sur l'appareil).
-            Le <strong>DNS sécurisé du navigateur</strong> : Chrome/Edge → Confidentialité → « Utiliser un DNS sécurisé » désactivé ; Firefox → « DNS via HTTPS » désactivé.</p>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>La réponse <code>0.0.0.0</code>, et la requête bloquée dans le <span class="ui">Journal des requêtes</span> d'AdGuard.</p>
     </div></div>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Appareil réglé</div>
-<pre>nslookup doubleclick.net      <span class="c"># doit répondre 0.0.0.0</span></pre></div>
-    <p>Si le Pi est éteint, seuls ces appareils perdent l'accès aux sites : remets leur DNS en automatique.</p>
-    <h3>Bloquer les pubs d'un site précis</h3>
-    <ol>
-        <li>Ouvre le site sur un appareil réglé, puis AdGuard → <span class="ui">Journal des requêtes</span>, filtré sur son IP.</li>
-        <li>Repère les domaines publicitaires (<code>ads</code>, <code>track</code>, <code>pop</code>, <code>analytics</code>…).</li>
-        <li><span class="ui">Filtres</span> → <span class="ui">Règles personnalisées</span>, une règle par domaine : <code>||rank.similarweb.com^</code></li>
-        <li>Recharge le site. <strong>Une règle à la fois</strong> : si la vidéo ne se lance plus, retire la dernière.</li>
-    </ol>
-    <div class="note note-tip"><b aria-hidden="true">✦</b><div><p><span class="note-label">Astuce</span>Ne bloque jamais les domaines qui servent la vidéo (lecteurs, hébergeurs). Les pubs servies par le site lui-même
-        sont invisibles pour un DNS : pour celles-là, ajoute l'extension <strong>uBlock Origin</strong> au navigateur.</p></div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>Pas de 0.0.0.0</strong> : l'appareil n'utilise pas le Pi. Reconnecte le Wi-Fi, puis vérifie l'IPv6 et le DNS sécurisé (sous-étape 4).</li>
+        <li><strong>Le Pi est éteint</strong> : seuls les appareils réglés perdent l'accès aux sites. Remets leur DNS en automatique.</li>
+    </ul></div></details></div>
+    <p>Bloquer les pubs d'un site précis : <a href="reference.html#adguard">Référence · AdGuard</a>.</p>
 </article>
 
 <!-- 07 -->
 <article class="chapter" id="jellyfin">
     <span class="chapter-num">07</span>
-    <div class="chapter-head"><small>Étape 7</small><h2>Jellyfin</h2></div>
-    <p>Ton Netflix maison. Le Pi lit sans peine, à condition de ne pas lui demander de convertir les vidéos.</p>
-    <ol>
-        <li><code>http://192.168.1.87:8096</code> → assistant : langue, compte admin.</li>
-        <li>Médiathèques : Films → <code>/media/films</code>, Séries → <code>/media/series</code>,
-            Séries → <code>/media/animes</code>, Musique → <code>/media/musique</code>.</li>
-        <li><span class="ui">Tableau de bord</span> → <span class="ui">Utilisateurs</span> : un compte par personne.</li>
-        <li><span class="ui">Lecture</span> → <span class="ui">Transcodage</span> : <strong>aucun</strong> accélérateur matériel.</li>
-        <li>Dans les applis (télé, téléphone), adresse du serveur : <code>http://192.168.1.87:8096</code>.</li>
+    <div class="chapter-head"><small>Étape 7 · 15 min</small><h2>Jellyfin</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Le Netflix de la maison. Le Pi lit les vidéos sans peine, à condition de ne pas lui demander de les convertir.</p>
+    </div>
+    <ol class="todo">
+        <li>
+            <p><strong>Lancer l'assistant</strong> sur <code>http://192.168.1.87:8096</code> : langue, compte admin.</p>
+        </li>
+        <li>
+            <p><strong>Ajouter les médiathèques.</strong> Les chemins sont ceux vus par le conteneur, pas <code>/mnt/data</code>.</p>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Type</th><th>Dossier</th></tr></thead>
+                <tbody>
+                    <tr><td>Films</td><td><code>/media/films</code></td></tr>
+                    <tr><td>Séries</td><td><code>/media/series</code></td></tr>
+                    <tr><td>Séries</td><td><code>/media/animes</code></td></tr>
+                    <tr><td>Musique</td><td><code>/media/musique</code></td></tr>
+                </tbody>
+            </table></div>
+        </li>
+        <li>
+            <p><strong>Un compte par personne</strong> : <span class="ui">Tableau de bord</span> → <span class="ui">Utilisateurs</span>.</p>
+        </li>
+        <li>
+            <p><strong>Désactiver le transcodage matériel</strong> : <span class="ui">Lecture</span> → <span class="ui">Transcodage</span> → <strong>aucun</strong> accélérateur.</p>
+        </li>
+        <li>
+            <p><strong>Connecter les applis</strong> (télé, téléphone) à <code>http://192.168.1.87:8096</code>.</p>
+        </li>
     </ol>
-    <div class="note"><b aria-hidden="true">▶</b><div><p><span class="note-label">Conseil</span><strong>Pour une lecture « directe »</strong> : vidéo H264 (ou HEVC si la télé le lit), son AAC ou AC3, sous-titres SRT.
-        Évite les sous-titres image (PGS) et le 4K HDR. Qualité <strong>Maximum / Auto</strong> dans les applis.
-        Le tableau de bord signale tout <strong>transcodage</strong> en rouge.</p></div></div>
-    <h3>Ranger une série</h3>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Structure attendue</div>
-<pre>series/
-└── Dragon Ball (1986)/
-    ├── Saison 01/
-    │   └── Dragon Ball S01E01.mkv
-    └── … ou directement les épisodes ici</pre></div>
-    <p>Un dossier par épisode, et Jellyfin croit que chaque dossier est une saison. Pour tout remonter à la racine :</p>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi</div>
-<pre>cd "/mnt/data/media/animes/Dragon Ball (1986)"
-find . -mindepth 2 -type f -exec mv -n -t . {} +   <span class="c"># remonte les fichiers</span>
-find . -name '*.nfo' -delete                         <span class="c"># anciennes fiches</span>
-find . -mindepth 1 -type d -empty -delete            <span class="c"># dossiers vides</span></pre></div>
-    <p>Puis dans Jellyfin : la série → <span class="ui">⋮</span> → <span class="ui">Actualiser les métadonnées</span> → <strong>Remplacer toutes les métadonnées</strong>.</p>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Les films apparaissent avec leur affiche, et la lecture démarre sur la télé sans saccade.</p>
+    </div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>Médiathèque vide</strong> : chemin en <code>/media/…</code> (pas <code>/mnt/data</code>), puis <span class="ui">Analyser toutes les médiathèques</span>.</li>
+        <li><strong>Saccades</strong> : le Pi convertit la vidéo. Formats à préférer : <a href="reference.html#jellyfin">Référence · Jellyfin</a>.</li>
+    </ul></div></details></div>
 </article>
 
 <!-- 08 -->
 <article class="chapter" id="filebrowser">
     <span class="chapter-num">08</span>
-    <div class="chapter-head"><small>Étape 8</small><h2>FileBrowser</h2></div>
-    <p>Déposer des films depuis un navigateur. Il ne voit que le disque des médias.</p>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi — mot de passe du compte admin</div>
+    <div class="chapter-head"><small>Étape 8 · 5 min</small><h2>FileBrowser</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Pour déposer des films depuis un navigateur. FileBrowser ne voit que le disque des médias.</p>
+    </div>
+    <ol class="todo">
+        <li>
+            <p><strong>Lire le mot de passe initial</strong> du compte <code>admin</code>.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
 <pre>docker logs filebrowser 2&gt;&amp;1 | grep -i password</pre></div>
-    <p>Connecte-toi sur <code>http://192.168.1.87:8083</code> avec <code>admin</code>, puis change le mot de passe tout de suite.</p>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Pour copier…</th><th>Utilise</th></tr></thead>
-        <tbody>
-            <tr><td>Quelques fichiers, depuis un téléphone</td><td>FileBrowser</td></tr>
-            <tr><td>Un gros dossier depuis le PC</td><td><code>rsync -avP "Dragon Ball (1986)" pixobordj@192.168.1.87:/mnt/data/media/animes/</code> (reprend s'il est coupé)</td></tr>
-            <tr><td>Les fichiers du projet</td><td><code>scp</code> vers <code>/opt/pixobordj</code> (hors de portée de FileBrowser)</td></tr>
-        </tbody>
-    </table></div>
+        </li>
+        <li>
+            <p><strong>Se connecter</strong> sur <code>http://192.168.1.87:8083</code> avec <code>admin</code>, puis <strong>changer le mot de passe</strong> tout de suite.</p>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Les dossiers <code>films</code>, <code>series</code>, <code>animes</code> et <code>musique</code>.</p>
+    </div></div>
+    <p>Gros dossiers depuis le PC avec <code>rsync</code> : <a href="reference.html#copier">Référence · Copier des fichiers</a>.</p>
 </article>
 
 <!-- 09 -->
-<article class="chapter" id="prieres">
+<article class="chapter" id="tableau">
     <span class="chapter-num">09</span>
-    <div class="chapter-head"><small>Étape 9</small><h2>Prières</h2></div>
-    <p>Les horaires sont calculés sur le Pi, sans Internet. Quelques réglages suffisent pour coller à ta mosquée.</p>
-    <ol>
-        <li>Choisis la méthode de la mosquée : <code>PRAYER_METHOD=UOIF</code> (12°, courante en France) ou <code>MWL</code>.</li>
-        <li>Fajr ou Isha décalés ? Passe en angles personnalisés : <code>PRAYER_METHOD=CUSTOM</code>, <code>PRAYER_FAJR_ANGLE</code>, <code>PRAYER_ISHA_ANGLE</code>
-            (angle plus petit = Fajr plus tard, Isha plus tôt).</li>
-        <li>Écarts constants sur Dhuhr, Asr ou Maghrib (minutes de précaution) : <code>PRAYER_TUNE</code>.</li>
-        <li><code>docker compose up -d</code>, puis compare sur plusieurs jours.</li>
+    <div class="chapter-head"><small>Étape 9 · 10 min</small><h2>Tableau de bord</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Le tableau tourne déjà. On lui donne les accès à AdGuard et Jellyfin pour remplir leurs cadres.</p>
+    </div>
+    <ol class="todo">
+        <li>
+            <p><strong>Ouvrir</strong> <code>http://192.168.1.87:3001</code>. Les cadres sans accès expliquent quoi faire.</p>
+        </li>
+        <li>
+            <p><strong>Créer une clé API Jellyfin</strong> : <span class="ui">Tableau de bord</span> → <span class="ui">Clés API</span> → <strong>+</strong>, nom <code>tableau</code>.</p>
+        </li>
+        <li>
+            <p><strong>Compléter .env</strong> puis relancer le tableau.</p>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Variable</th><th>Valeur</th></tr></thead>
+                <tbody>
+                    <tr><td><code>ADGUARD_USER</code> / <code>ADGUARD_PASSWORD</code></td><td>Tes identifiants AdGuard.</td></tr>
+                    <tr><td><code>JELLYFIN_API_KEY</code></td><td>La clé créée juste avant.</td></tr>
+                </tbody>
+            </table></div>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>docker compose up -d tableau</pre></div>
+        </li>
     </ol>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>.env — exemple aligné sur une mosquée d'Île-de-France (Mawaqit)</div>
-<pre>PRAYER_METHOD=CUSTOM
-PRAYER_FAJR_ANGLE=15.5
-PRAYER_ISHA_ANGLE=15
-PRAYER_TUNE=dhuhr:7,asr:1,maghrib:5</pre></div>
-    <p>Date hégirienne : calendrier Umm al-Qura, <code>HIJRI_OFFSET=-1</code> ou <code>1</code> si la mosquée a un jour d'écart.
-        Routes utiles : <code>/api/today</code>, <code>/api/month/2026/12</code> (calendrier à imprimer), <code>/docs</code>.</p>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Les cadres AdGuard et Jellyfin se remplissent. Le cadre VPN suivra à l'étape 10.</p>
+    </div></div>
+    <figure class="figure-shot"><img src="static/assets/tableau.webp" width="1920" height="1080" loading="lazy" alt="Le tableau de bord PixoBordj en plein écran">
+        <figcaption>Le tableau de bord (données de démonstration).</figcaption></figure>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>« Jellyfin : HTTP Error 401 »</strong> : clé fausse ou supprimée, recrée-la.</li>
+        <li><strong>La RAM des conteneurs reste vide</strong> : <code>cgroup_memory</code> manque (étape 3).</li>
+    </ul></div></details></div>
+    <p>Ce que montre chaque cadre : <a href="reference.html#tableau">Référence · Tableau de bord</a>.</p>
 </article>
 
 <!-- 10 -->
-<article class="chapter" id="tableau">
-    <span class="chapter-num">10</span>
-    <div class="chapter-head"><small>Étape 10</small><h2>Tableau de bord</h2></div>
-    <p>Conçu pour un écran 16:9, du 1080p au 4K : tout tient sans défilement et le texte de chaque cadre s'adapte à sa taille.</p>
-    <div class="figure-shot"><img src="static/assets/tableau.webp" width="1920" height="1080" loading="lazy" alt="Le tableau de bord PixoBordj en plein écran"></div>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Cadre</th><th>Contenu</th></tr></thead>
-        <tbody>
-            <tr><td>Bandeau</td><td>Horloge, date et date hégirienne, état des services et du Pi, météo sur 3 jours.</td></tr>
-            <tr><td>Prières</td><td>Prochaine prière avec anneau de compte à rebours, liste du jour.</td></tr>
-            <tr><td>Calendrier</td><td>Jour hégirien dans chaque case, jours fériés (or), fêtes islamiques (vert), prochains événements en J-x.</td></tr>
-            <tr><td>Raspberry Pi</td><td>Jauges CPU, mémoire, température, courbe des 5 dernières minutes, réseau, disques.</td></tr>
-            <tr><td>Conteneurs</td><td>Une tuile par service : état, CPU, RAM, durée. Un clic ouvre le service.</td></tr>
-            <tr><td>VPN</td><td>Chaque profil : en ligne (et volume téléchargé), « vu il y a… » ou « jamais connecté ».</td></tr>
-            <tr><td>AdGuard</td><td>Pubs bloquées sur 24 h, courbe heure par heure.</td></tr>
-            <tr><td>Jellyfin</td><td>Qui regarde quoi, alerte transcodage, nombre de films, séries, épisodes.</td></tr>
-        </tbody>
-    </table></div>
-    <p>Les trois derniers cadres ont besoin d'identifiants dans <code>.env</code> (sinon ils expliquent quoi faire) :</p>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Variable</th><th>Où la trouver</th></tr></thead>
-        <tbody>
-            <tr><td><code>ADGUARD_USER</code> / <code>ADGUARD_PASSWORD</code></td><td>Tes identifiants AdGuard.</td></tr>
-            <tr><td><code>JELLYFIN_API_KEY</code></td><td>Jellyfin → Tableau de bord → Clés API → <strong>+</strong> (nom : tableau).</td></tr>
-            <tr><td><code>WG_USER</code> / <code>WG_PASSWORD</code></td><td>Le compte admin de wg-easy (sans double authentification).</td></tr>
-        </tbody>
-    </table></div>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi</div>
-<pre>docker compose up -d tableau</pre></div>
-    <div class="note note-info"><b aria-hidden="true">🔒</b><div><p><span class="note-label">Bon à savoir</span>Le tableau lit Docker via <code>socket-proxy</code> (lecture seule, aucun port publié), tourne sans droits
-        (système de fichiers en lecture seule, aucune capacité) et ne renvoie jamais les clés du VPN au navigateur.</p></div></div>
-</article>
-
-<!-- 11 -->
 <article class="chapter" id="vpn">
-    <span class="chapter-num">11</span>
-    <div class="chapter-head"><small>Étape 11</small><h2>VPN WireGuard</h2></div>
-    <p>Une fois connecté, ton téléphone est « à la maison » : Jellyfin et le tableau aux adresses habituelles, pubs bloquées.
-        Il se connecte directement à l'IP publique de ta box, sans aucun service intermédiaire.</p>
-    <h3>a · Vérifier l'IP publique</h3>
-    <p>Bbox → <span class="ui">Internet</span> : note l'<strong>IP WAN</strong>. Sur le PC, ouvre <code>https://ifconfig.me</code>.
-        Même adresse : c'est bon. Adresse différente ou en <code>100.64.x.x</code> : ta box est derrière un CGNAT, demande une IPv4 publique à ton opérateur.</p>
-    <h3>b · Ouvrir le port sur la box</h3>
-    <p>Bbox → redirection de ports (NAT/PAT) : <strong>UDP 51820 → 192.168.1.87, port 51820</strong> (même port en interne et en externe).</p>
-    <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Attention</span><strong>Rien d'autre.</strong> Ne redirige jamais 51821 (interface wg-easy) ni 8096 (Jellyfin).</p></div></div>
-    <h3>c · Configurer wg-easy</h3>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi</div>
-<pre>cd /opt/pixobordj/raspberry &amp;&amp; docker compose up -d wg-easy</pre></div>
-    <ol>
-        <li><code>http://192.168.1.87:51821</code> (depuis la maison) → assistant : compte admin avec un mot de passe solide,
-            <span class="ui">Host</span> = l'IP WAN de la Bbox (ex. <code>203.0.113.42</code>), <span class="ui">Port</span> <code>51820</code>.</li>
-        <li><span class="ui">Admin</span> → <span class="ui">Config</span> : <strong>DNS</strong> <code>192.168.1.87</code> (pubs bloquées en déplacement),
-            <strong>Allowed IPs</strong> <code>192.168.1.0/24</code> (seul le trafic vers la maison passe par le VPN).</li>
-        <li>Un profil par appareil : <span class="ui">New client</span> → QR code → appli <strong>WireGuard</strong> → <span class="ui">Scanner un QR code</span>.
-            Sur PC : télécharge le fichier <code>.conf</code>.</li>
-        <li>Ajoute <code>WG_USER</code> / <code>WG_PASSWORD</code> dans <code>.env</code>, puis <code>docker compose up -d tableau</code> : le cadre VPN apparaît.</li>
+    <span class="chapter-num">10</span>
+    <div class="chapter-head"><small>Étape 10 · 20 min</small><h2>VPN WireGuard</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Ton téléphone « à la maison » depuis la 4G : Jellyfin et le tableau aux adresses habituelles, pubs bloquées. Un seul port ouvert, aucun service intermédiaire.</p>
+    </div>
+    <figure class="figure-schema"><img src="static/assets/schemas/vpn.svg" width="900" height="270" loading="lazy"
+        alt="Schéma : le téléphone en 4G passe par Internet vers l'IP WAN de la box, qui redirige seulement UDP 51820 vers wg-easy sur le Pi, qui donne accès au réseau 192.168.1.0/24 ; les ports 51821 et 8096 ne sont jamais redirigés"></figure>
+    <ol class="todo">
+        <li>
+            <p><strong>Vérifier l'IP publique.</strong> Bbox → <span class="ui">Internet</span> : note l'<strong>IP WAN</strong>, et compare avec <code>https://ifconfig.me</code> sur le PC.
+                Adresse différente ou en <code>100.64.x.x</code> : la box est derrière un CGNAT, demande une IPv4 publique à ton opérateur.</p>
+        </li>
+        <li>
+            <p><strong>Rediriger le port</strong> : Bbox → NAT/PAT, <strong>UDP 51820 → 192.168.1.87, port 51820</strong>.</p>
+            <div class="note note-warn"><span class="sprite bot bot-warn" aria-hidden="true"></span><div><p><span class="note-label">Attention</span><strong>Rien d'autre.</strong> Ne redirige jamais 51821 (interface wg-easy) ni 8096 (Jellyfin).</p></div></div>
+        </li>
+        <li>
+            <p><strong>Configurer wg-easy</strong> sur <code>http://192.168.1.87:51821</code>, depuis la maison : compte admin avec un mot de passe solide,
+                <span class="ui">Host</span> = l'IP WAN, <span class="ui">Port</span> <code>51820</code>.
+                Puis <span class="ui">Admin</span> → <span class="ui">Config</span> : <strong>DNS</strong> <code>192.168.1.87</code>,
+                <strong>Allowed IPs</strong> <code>192.168.1.0/24</code> (seul le trafic vers la maison passe par le VPN).</p>
+        </li>
+        <li>
+            <p><strong>Un profil par appareil</strong> : <span class="ui">New client</span> → QR code → appli <strong>WireGuard</strong> → <span class="ui">Scanner un QR code</span>.
+                Sur PC : le fichier <code>.conf</code>.</p>
+        </li>
+        <li>
+            <p><strong>Afficher le cadre VPN</strong> : <code>WG_USER</code> / <code>WG_PASSWORD</code> dans <code>.env</code>, puis :</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>docker compose up -d tableau</pre></div>
+        </li>
     </ol>
-    <p><strong>Tester</strong> : coupe le Wi-Fi, active le VPN en 4G/5G, ouvre <code>http://192.168.1.87:8096</code>.</p>
-    <div class="note note-info"><b aria-hidden="true">↻</b><div>
-        <p><span class="note-label">Bon à savoir</span><strong>Si l'IP de la box change</strong> (panne, changement d'offre), le VPN ne se connecte plus. Mets la nouvelle IP dans wg-easy
-            (<span class="ui">Admin → Config → Host</span>), et sur chaque appareil, dans le tunnel, le <span class="ui">point de terminaison</span> <code>nouvelle-ip:51820</code>.</p>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Wi-Fi coupé, VPN actif en 4G : <code>http://192.168.1.87:8096</code> s'ouvre,
+            et « Données reçues » augmente dans l'appli WireGuard.</p>
     </div></div>
-    <div class="note note-tip"><b aria-hidden="true">⚙</b><div>
-        <p><span class="note-label">Astuce</span><strong>Pourquoi le compose modifie le démarrage de wg-easy ?</strong> Le noyau récent du Pi (6.18) n'a plus l'ancien iptables « legacy » que l'image choisit par défaut
-            (erreur <code>Module ip_tables not found</code>). Le <code>compose.yaml</code> bascule l'image sur <code>iptables-nft</code> avant son démarrage normal.</p>
-    </div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>Connecté mais rien ne s'ouvre</strong> : redirection 51820/UDP, <span class="ui">Host</span> = IP WAN actuelle, <span class="ui">Allowed IPs</span> = <code>192.168.1.0/24</code>.</li>
+        <li><strong>« Module ip_tables not found »</strong> : <code>compose.yaml</code> pas à jour, recopie-le puis <code>docker compose up -d --force-recreate wg-easy</code>.</li>
+        <li><strong>L'IP de la box a changé</strong> : <a href="reference.html#vpn">Référence · VPN</a>.</li>
+    </ul></div></details></div>
     <p>Le dossier <code>wireguard/</code> contient les clés du VPN : ne le partage pas, sauvegarde-le. Appareil perdu : supprime son profil.</p>
 </article>
 
-<!-- 12 -->
+<!-- 11 -->
 <article class="chapter" id="ecran">
-    <span class="chapter-num">12</span>
-    <div class="chapter-head"><small>Étape 12</small><h2>Écran branché sur le Pi</h2></div>
-    <p>Un écran HDMI affiche le tableau en plein écran dès le démarrage, éteint de 23 h à 7 h.
-        Deux affichages au choix, tous deux sans bureau (Cage).</p>
-    <div class="table-wrap"><table>
-        <thead><tr><th></th><th>Terminal (conseillé sur le Pi)</th><th>Navigateur</th></tr></thead>
-        <tbody>
-            <tr><td>Rendu</td><td>Façon btop : texte, courbes, logo, mascotte et personnage animés.</td><td>La page web du tableau (logo, mascotte et personnage figés par état).</td></tr>
-            <tr><td>Programme</td><td>Terminal <code>foot</code> + <code>tableau/terminal.py</code></td><td>Chromium</td></tr>
-            <tr><td>Mémoire</td><td>Bien moins qu'un navigateur.</td><td>Plusieurs centaines de Mo.</td></tr>
-        </tbody>
-    </table></div>
-    <div class="figure-shot"><img src="static/assets/terminal.webp" width="1641" height="977" loading="lazy" alt="Le tableau en mode terminal : prières, système, calendrier, mascotte du homelab et conteneurs"></div>
-
-    <h3>Mode terminal</h3>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi</div>
-<pre>sudo bash /opt/pixobordj/proxmox/hote/install-kiosk.sh terminal</pre></div>
-    <p>Il lit la même API que la page (<code>:3001</code>) et montre tout ce qui tient à l'écran : plus il y a de place,
-        plus il en montre (tous les conteneurs, la météo de la semaine).</p>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Zone</th><th>Contenu</th></tr></thead>
-        <tbody>
-            <tr><td>En-tête</td><td>Grande horloge, date et date hégirienne, météo du moment (ressenti, vent, humidité). Le personnage s'y promène.</td></tr>
-            <tr><td>Prières</td><td>Anneau qui se remplit jusqu'à la prochaine prière, compte à rebours à la seconde, heure du Chourouq.</td></tr>
-            <tr><td>Météo</td><td>Jusqu'à 7 jours.</td></tr>
-            <tr><td>Système</td><td>Courbes CPU, température et réseau sur 10 min, charge, mémoire, place libre des disques.</td></tr>
-            <tr><td>Calendrier</td><td>Mois en cours, jours fériés (orange), fêtes islamiques (turquoise), prochains événements en J-x.</td></tr>
-            <tr><td>Homelab</td><td>La mascotte et l'état global en clair.</td></tr>
-            <tr><td>Conteneurs, Jellyfin, VPN, AdGuard</td><td>Comme sur la page. Un conteneur en panne reste toujours visible, en rouge.</td></tr>
-        </tbody>
-    </table></div>
-    <p>La mascotte et le personnage (dossier <code>animation/</code> du projet) suivent l'état du Pi :</p>
-    <div class="table-wrap"><table>
-        <thead><tr><th>État</th><th>Quand</th><th>Le personnage</th></tr></thead>
-        <tbody>
-            <tr><td>Tout va bien</td><td>Le reste du temps.</td><td>Patrouille dans l'en-tête.</td></tr>
-            <tr><td>Gros calcul</td><td>CPU ≥ 80 %, charge ≥ 1 par cœur ou ≥ 70 °C.</td><td>Court.</td></tr>
-            <tr><td>Attention</td><td>Un conteneur arrêté ou malsain, un disque ≥ 95 %, ≥ 78 °C.</td><td>A mal.</td></tr>
-            <tr><td>Services morts</td><td>Aucun conteneur ne tourne, ou le tableau ne répond plus.</td><td>Tombe et reste au sol.</td></tr>
-            <tr><td>Au repos</td><td>Entre 0 h et 6 h si le CPU est sous 15 %.</td><td>Reste immobile.</td></tr>
-            <tr><td>Mise à jour</td><td><code>apt</code> / <code>dpkg</code> en cours sur le Pi.</td><td>Patrouille.</td></tr>
-        </tbody>
-    </table></div>
-    <p>Les seuils se règlent en haut de <code>animation/etat.py</code>.</p>
-    <div class="note note-tip"><b aria-hidden="true">✦</b><div><p><span class="note-label">Astuce</span><strong>Taille du texte</strong> : calculée selon la résolution
-        pour avoir environ 130 colonnes × 38 lignes (24 px en 1080p, 32 px en 1440p). Pour la forcer, en pixels : <code>install-kiosk.sh terminal "" 28</code>.
-        Le kiosque lance <code>terminal.py</code> directement depuis <code>/opt/pixobordj</code> : après un <code>rsync</code>, <code>sudo systemctl restart kiosk</code> suffit.</p></div></div>
-    <div class="note note-info"><b aria-hidden="true">i</b><div><p><span class="note-label">Bon à savoir</span><strong>Essayer depuis le PC</strong> :
-        <code>python3 raspberry/tableau/terminal.py http://192.168.1.87:3001</code> (paquets <code>python3-rich</code> et <code>python3-pil</code>).
-        La mascotte et le personnage n'apparaissent que dans un terminal qui affiche le Sixel, comme <code>foot</code>.</p></div></div>
-
-    <h3>Mode navigateur</h3>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Pi</div>
-<pre>sudo bash /opt/pixobordj/proxmox/hote/install-kiosk.sh "http://localhost:3001/?eco" 1.0   <span class="c"># tableau de bord, mode éco</span>
-sudo bash /opt/pixobordj/proxmox/hote/install-kiosk.sh http://localhost:8090 1.0   <span class="c"># ou prières seules</span></pre></div>
-    <p>Le second argument est le zoom : <code>1.0</code> pour le tableau, qui s'adapte déjà à l'écran. <code>?eco</code> allège la page pour le Pi : horloge sans secondes, compte à rebours à la minute,
-        aucune animation (mascotte et personnage figés sur une image par état), rafraîchissements espacés. Dans un navigateur, l'adresse sans <code>?eco</code> garde la version complète, avec le personnage qui marche dans l'en-tête.</p>
-
-    <h3>Commandes</h3>
-    <p>Relancer le script remplace l'affichage immédiatement (pour changer de mode ou d'adresse).</p>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Action</th><th>Commande</th></tr></thead>
-        <tbody>
-            <tr><td>Éteindre / rallumer l'écran</td><td><code>ecran off</code> · <code>ecran on</code></td></tr>
-            <tr><td>Recharger (après une mise à jour)</td><td><code>sudo systemctl restart kiosk</code></td></tr>
-            <tr><td>Voir les erreurs de l'affichage</td><td><code>sudo journalctl -u kiosk -n 50</code></td></tr>
-            <tr><td>Désactiver l'affichage</td><td><code>sudo systemctl disable --now kiosk</code></td></tr>
-        </tbody>
-    </table></div>
-</article>
-
-<!-- 13 -->
-<article class="chapter" id="quotidien">
-    <span class="chapter-num">13</span>
-    <div class="chapter-head"><small>Étape 13</small><h2>Au quotidien</h2></div>
-    <p>Toutes les commandes se lancent dans <code>/opt/pixobordj/raspberry</code>.</p>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Action</th><th>Commande</th></tr></thead>
-        <tbody>
-            <tr><td>État</td><td><code>docker compose ps</code></td></tr>
-            <tr><td>Logs</td><td><code>docker compose logs -f jellyfin</code></td></tr>
-            <tr><td>Après modif de .env</td><td><code>docker compose up -d</code></td></tr>
-            <tr><td>Après modif du code</td><td><code>docker compose up -d --build</code></td></tr>
-            <tr><td>Mettre à jour</td><td><code>docker compose pull --ignore-buildable &amp;&amp; docker compose build --pull &amp;&amp; docker compose up -d --remove-orphans &amp;&amp; docker image prune -f</code></td></tr>
-            <tr><td>Température</td><td><code>vcgencmd measure_temp</code> (sous 70 °C au repos)</td></tr>
-            <tr><td>Place restante</td><td><code>df -h / /mnt/data</code></td></tr>
-        </tbody>
-    </table></div>
-    <h3>Envoyer des modifications du PC vers le Pi</h3>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC — sans écraser les réglages ni les données du Pi</div>
-<pre>rsync -av --exclude .env --exclude 'raspberry/adguard/' --exclude 'raspberry/jellyfin/' \
-  --exclude 'raspberry/filebrowser/' --exclude 'raspberry/wireguard/' \
-  pixobordj/ pixobordj@192.168.1.87:/opt/pixobordj/</pre></div>
-    <p>Puis sur le Pi : <code>docker compose up -d --build</code> et <code>sudo systemctl restart kiosk</code>.</p>
-    <h3>Sauvegarder et restaurer</h3>
-    <p><code>/opt/pixobordj/raspberry</code> contient tout ce qui compte : <code>.env</code>, réglages AdGuard, Jellyfin, FileBrowser et clés du VPN.</p>
-    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC</div>
-<pre>ssh pixobordj@192.168.1.87 'cd /opt/pixobordj &amp;&amp; sudo tar czf - raspberry' &gt; pixobordj-pi-$(date +%F).tar.gz</pre></div>
-    <p>Sur un Pi neuf : chapitres 2 à 5, puis <code>sudo tar xzf pixobordj-pi-AAAA-MM-JJ.tar.gz -C /opt/pixobordj</code> et <code>docker compose up -d --build</code>.
-        Les films ne sont pas sauvegardés : garde-les sur un autre disque si tu y tiens.</p>
-</article>
-
-<!-- 14 -->
-<article class="chapter" id="depannage">
-    <span class="chapter-num">14</span>
-    <div class="chapter-head"><small>En cas de souci</small><h2>Dépannage</h2></div>
-    <p>Les problèmes rencontrés pendant la mise en place, et leur solution.</p>
-    <div class="faq">
-        <details><summary>Jellyfin ou FileBrowser redémarre en boucle</summary>
-            <div class="faq-body"><p>Docker a créé leurs dossiers en root. <code>sudo chown -R $USER: jellyfin filebrowser</code> puis <code>docker compose up -d</code>.</p></div></details>
-        <details><summary>L'horloge est fausse, les prières décalées d'une heure</summary>
-            <div class="faq-body"><p><code>sudo timedatectl set-timezone Europe/Paris</code> et <code>TZ=Europe/Paris</code> dans <code>.env</code>.</p></div></details>
-        <details><summary>Les prières ont quelques minutes d'écart avec la mosquée</summary>
-            <div class="faq-body"><p>Chapitre 9 : méthode, angles personnalisés et <code>PRAYER_TUNE</code>.</p></div></details>
-        <details><summary>AdGuard ne bloque aucune pub</summary>
-            <div class="faq-body"><p>L'appareil n'utilise pas le Pi comme DNS. Règle le DNS à la main, coupe l'IPv6 de la box et le DNS sécurisé du navigateur (chapitre 6).
-                <code>nslookup doubleclick.net</code> doit répondre <code>0.0.0.0</code>.</p></div></details>
-        <details><summary>Tableau : « Jellyfin : HTTP Error 401 »</summary>
-            <div class="faq-body"><p>Clé API fausse ou supprimée : recrée-la dans Jellyfin, colle-la dans <code>JELLYFIN_API_KEY</code>, puis <code>docker compose up -d tableau</code>.</p></div></details>
-        <details><summary>Tableau : la RAM des conteneurs reste vide</summary>
-            <div class="faq-body"><p>La ligne <code>cgroup_memory</code> manque dans <code>/boot/firmware/cmdline.txt</code> (chapitre 3). Ajoute-la et redémarre.</p></div></details>
-        <details><summary>L'écran n'affiche pas la nouvelle version ou est mal cadré</summary>
-            <div class="faq-body"><p><code>sudo systemctl restart kiosk</code>. Si le tableau est coupé : en mode navigateur, relance <code>install-kiosk.sh</code> avec le zoom <code>1.0</code> ;
-                en mode terminal, baisse la taille du texte (<code>install-kiosk.sh terminal "" 20</code>, en pixels : plus petit = plus de détails).</p></div></details>
-        <details><summary>Mode terminal : ni mascotte ni personnage</summary>
-            <div class="faq-body"><p><code>python3-pil</code> manque (relance <code>install-kiosk.sh terminal</code>) ou le dossier <code>animation/</code> n'est pas sur le Pi (<code>rsync</code>).
-                Les erreurs s'affichent avec <code>sudo journalctl -u kiosk -n 50</code>.</p></div></details>
-        <details><summary>install-kiosk.sh : « L'utilisateur kiosk ne peut pas lire… »</summary>
-            <div class="faq-body"><p>Le kiosque doit pouvoir lire le dépôt. <code>sudo chmod o+x /opt/pixobordj /opt/pixobordj/raspberry &amp;&amp; sudo chmod -R o+rX /opt/pixobordj/raspberry/tableau /opt/pixobordj/animation</code>
-                (le <code>.env</code> reste privé).</p></div></details>
-        <details><summary>wg-easy : « Module ip_tables not found »</summary>
-            <div class="faq-body"><p>Le <code>compose.yaml</code> n'est pas à jour (bloc <code>entrypoint</code> de wg-easy). Recopie-le puis <code>docker compose up -d --force-recreate wg-easy</code>.</p></div></details>
-        <details><summary>L'interface wg-easy (:51821) ne répond pas</summary>
-            <div class="faq-body"><p>wg-easy a peut-être été lancé sur le PC au lieu du Pi, ou il a planté : <code>docker compose logs wg-easy</code> <strong>sur le Pi</strong>.</p></div></details>
-        <details><summary>Le VPN se connecte mais rien ne s'ouvre</summary>
-            <div class="faq-body"><p>Vérifie la redirection 51820/UDP, que <span class="ui">Host</span> est l'IP WAN actuelle et que <span class="ui">Allowed IPs</span> vaut <code>192.168.1.0/24</code>.
-                Dans l'appli WireGuard, « Données reçues » doit augmenter.</p></div></details>
-        <details><summary>Le Pi chauffe (plus de 80 °C)</summary>
-            <div class="faq-body"><p>Ajoute un ventilateur ou un radiateur. <code>vcgencmd get_throttled</code> doit répondre <code>0x0</code>.</p></div></details>
+    <span class="chapter-num">11</span>
+    <div class="chapter-head"><small>Étape 11 · 10 min</small><h2>Écran branché sur le Pi</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Un écran HDMI affiche le tableau dès le démarrage, sans bureau (Cage), éteint de 23 h à 7 h.</p>
     </div>
+    <figure class="figure-schema"><img src="static/assets/schemas/ecran.svg" width="900" height="230" loading="lazy"
+        alt="Schéma : le tableau sur le port 3001, le service kiosk qui lance Cage avec le terminal ou Chromium, puis l'écran HDMI en plein écran au démarrage"></figure>
+    <ol class="todo">
+        <li>
+            <p><strong>Choisir l'affichage.</strong></p>
+            <div class="table-wrap"><table>
+                <thead><tr><th></th><th>Terminal (conseillé)</th><th>Navigateur</th></tr></thead>
+                <tbody>
+                    <tr><td>Rendu</td><td>Façon btop, mascotte et personnage animés</td><td>La page web du tableau, figée par état</td></tr>
+                    <tr><td>Programme</td><td><code>foot</code> + <code>tableau/terminal.py</code></td><td>Chromium</td></tr>
+                    <tr><td>Mémoire</td><td>Bien moins qu'un navigateur</td><td>Plusieurs centaines de Mo</td></tr>
+                </tbody>
+            </table></div>
+        </li>
+        <li>
+            <p><strong>Installer le kiosque.</strong> Relancer le script remplace l'affichage en place.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi — l'un ou l'autre</div>
+<pre>sudo bash /opt/pixobordj/proxmox/hote/install-kiosk.sh terminal                              <span class="c"># terminal</span>
+sudo bash /opt/pixobordj/proxmox/hote/install-kiosk.sh "http://localhost:3001/?eco" 1.0      <span class="c"># navigateur, tableau allégé</span></pre></div>
+        </li>
+        <li>
+            <p><strong>Vérifier</strong> que le service tourne.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>systemctl status kiosk --no-pager</pre></div>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>active (running)</code>, puis le tableau plein écran sur l'écran HDMI.</p>
+    </div></div>
+    <figure class="figure-shot"><img src="static/assets/terminal.webp" width="1642" height="978" loading="lazy" alt="Le tableau en mode terminal : météo, système, calendrier, mascotte du homelab et conteneurs">
+        <figcaption>Le mode terminal.</figcaption></figure>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>Écran noir</strong> : <code>sudo journalctl -u kiosk -n 50</code>.</li>
+        <li><strong>« L'utilisateur kiosk ne peut pas lire… »</strong> :
+            <code>sudo chmod o+x /opt/pixobordj /opt/pixobordj/raspberry &amp;&amp; sudo chmod -R o+rX /opt/pixobordj/raspberry/tableau /opt/pixobordj/animation</code></li>
+        <li><strong>Tableau coupé</strong> : zoom <code>1.0</code> en navigateur ; en terminal, texte plus petit avec <code>install-kiosk.sh terminal "" 20</code>.</li>
+        <li><strong>Ni mascotte ni personnage</strong> en terminal : <code>python3-pil</code> manque ou <code>animation/</code> n'est pas sur le Pi.</li>
+    </ul></div></details></div>
+    <p>Commandes de l'écran, zones affichées, états de la mascotte : <a href="reference.html#ecran">Référence · Écran</a>.
+        Mises à jour et sauvegardes : <a href="reference.html#quotidien">Référence · Au quotidien</a>.</p>
 </article>
 
         </div>
@@ -632,6 +670,7 @@ sudo bash /opt/pixobordj/proxmox/hote/install-kiosk.sh http://localhost:8090 1.0
         <nav aria-label="Navigation de pied de page">
             <a href="./">Tous les guides</a>
             <a href="raspberry.html">Raspberry Pi</a>
+            <a href="reference.html">Référence Pi</a>
             <a href="proxmox.html">PC + Proxmox</a>
             <a href="https://github.com/PixoGlace" rel="me noopener">GitHub ↗</a>
         </nav>

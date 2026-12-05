@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="PixoBordj sur Raspberry Pi : commandes du quotidien, variables, détails des services et dépannage.">
+    <meta name="theme-color" content="#f7f7f5" id="theme-color">
+    <script>
+        (() => {
+            let stored = null;
+            try { stored = localStorage.getItem("pixoglace-theme"); } catch (e) {}
+            const theme = stored === "light" || stored === "dark"
+                ? stored
+                : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="PixoGlace">
+    <meta property="og:title" content="PixoBordj — Le home lab qui tient dans la main">
+    <meta property="og:description" content="Films, pubs bloquées, tableau de bord et VPN sur un Raspberry Pi 4. Le guide complet.">
+    <meta property="og:image" content="static/assets/tableau.webp">
+    <link rel="icon" type="image/svg+xml" href="static/assets/pixobordj-icon.svg">
+    <link rel="stylesheet" href="static/style.css">
+    <title>PixoBordj Pi — Référence</title>
+</head>
+<body data-guide="reference">
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<div class="reading-bar" aria-hidden="true"><span></span></div>
+
+<aside class="open-banner" aria-label="Information">
+    <p>Un projet PixoGlace, libre et auto-hébergé.</p>
+    <a href="https://github.com/PixoGlace" rel="me noopener">Voir le code source <span aria-hidden="true">↗</span></a>
+</aside>
+
+<header class="site-header">
+    <a class="brand" href="./" aria-label="PixoBordj, choisir un guide">
+        <img class="brand-logo" src="static/assets/pixobordj.svg" alt="" width="86" height="40">
+        <span>PixoBordj</span><small>Guide</small>
+    </a>
+    <nav aria-label="Navigation principale">
+        <a href="raspberry.html">Guide Pi</a>
+        <a href="#quotidien">Au quotidien</a>
+        <a href="#depannage">Dépannage</a>
+        <a href="proxmox.html">Guide Proxmox</a>
+    </nav>
+    <div class="header-actions">
+        <button class="theme-toggle" type="button" aria-label="Activer le thème sombre" aria-pressed="false">
+            <span class="theme-toggle-icon" aria-hidden="true">☾</span>
+        </button>
+        <a class="header-button" href="raspberry.html">Le guide</a>
+        <a class="header-button kofi-button" href="https://ko-fi.com/pixoglace" target="_blank" rel="noopener noreferrer">Ko-fi <span aria-hidden="true">☕</span></a>
+    </div>
+</header>
+
+<main id="contenu">
+
+<section class="doc-hero" id="accueil" aria-labelledby="hero-title">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a href="https://pixoglace.github.io/">PixoGlace</a><span aria-hidden="true">/</span>
+        <a href="./">PixoBordj</a><span aria-hidden="true">/</span>
+        <a href="raspberry.html">Raspberry Pi</a><span aria-hidden="true">/</span>
+        <span aria-current="page">Référence</span>
+    </nav>
+    <p class="kicker">Référence · Raspberry Pi 4</p>
+    <h1 id="hero-title">Tout ce qu'on consulte <em>après l'installation.</em></h1>
+    <p class="lead">Commandes du quotidien, variables, détails de chaque service et dépannage.
+        Pour installer, suis le <a class="text-link" href="raspberry.html">guide pas à pas</a>.</p>
+</section>
+
+<section id="guide" aria-label="La référence">
+    <div class="guide">
+        <nav class="toc" aria-label="Sommaire de la référence">
+            <p class="toc-title">Sommaire</p>
+            <ol>
+                <li><a href="#quotidien">Au quotidien</a></li>
+                <li><a href="#variables">Variables .env</a></li>
+                <li><a href="#adguard">AdGuard</a></li>
+                <li><a href="#jellyfin">Jellyfin</a></li>
+                <li><a href="#copier">Copier des fichiers</a></li>
+                <li><a href="#tableau">Tableau de bord</a></li>
+                <li><a href="#vpn">VPN</a></li>
+                <li><a href="#ecran">Écran</a></li>
+                <li><a href="#depannage">Dépannage</a></li>
+            </ol>
+        </nav>
+
+        <div class="chapters">
+
+<article class="chapter" id="quotidien" data-intro>
+    <span class="chapter-num">↻</span>
+    <div class="chapter-head"><small>Référence</small><h2>Au quotidien</h2></div>
+    <p>Toutes les commandes se lancent dans <code>/opt/pixobordj/raspberry</code>.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Action</th><th>Commande</th></tr></thead>
+        <tbody>
+            <tr><td>État</td><td><code>docker compose ps</code></td></tr>
+            <tr><td>Logs</td><td><code>docker compose logs -f jellyfin</code></td></tr>
+            <tr><td>Après modif de .env</td><td><code>docker compose up -d</code></td></tr>
+            <tr><td>Après modif du code</td><td><code>docker compose up -d --build</code></td></tr>
+            <tr><td>Mettre à jour</td><td><code>docker compose pull --ignore-buildable &amp;&amp; docker compose build --pull &amp;&amp; docker compose up -d --remove-orphans &amp;&amp; docker image prune -f</code></td></tr>
+            <tr><td>Température</td><td><code>vcgencmd measure_temp</code> (sous 70 °C au repos)</td></tr>
+            <tr><td>Place restante</td><td><code>df -h / /mnt/data</code></td></tr>
+        </tbody>
+    </table></div>
+    <h3>Envoyer des modifications du PC vers le Pi</h3>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le PC — sans écraser les réglages ni les données du Pi</div>
+<pre>rsync -av --exclude .env --exclude 'raspberry/adguard/' --exclude 'raspberry/jellyfin/' \
+  --exclude 'raspberry/filebrowser/' --exclude 'raspberry/wireguard/' \
+  pixobordj/ pixobordj@192.168.1.87:/opt/pixobordj/</pre></div>
+    <p>Puis sur le Pi : <code>docker compose up -d --build</code> et <code>sudo systemctl restart kiosk</code>.</p>
+    <h3>Sauvegarder et restaurer</h3>
+    <p><code>/opt/pixobordj/raspberry</code> contient tout ce qui compte : <code>.env</code>, réglages AdGuard, Jellyfin, FileBrowser et clés du VPN.</p>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le PC</div>
+<pre>ssh pixobordj@192.168.1.87 'cd /opt/pixobordj &amp;&amp; sudo tar czf - raspberry' &gt; pixobordj-pi-$(date +%F).tar.gz</pre></div>
+    <p>Sur un Pi neuf : étapes 2 à 5 du guide, puis <code>sudo tar xzf pixobordj-pi-AAAA-MM-JJ.tar.gz -C /opt/pixobordj</code> et <code>docker compose up -d --build</code>.
+        Les films ne sont pas sauvegardés : garde-les sur un autre disque si tu y tiens.</p>
+</article>
+
+<article class="chapter" id="variables" data-intro>
+    <span class="chapter-num">$</span>
+    <div class="chapter-head"><small>Référence</small><h2>Variables .env</h2></div>
+    <p>Après chaque modification : <code>docker compose up -d</code>.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Variable</th><th>Rôle</th></tr></thead>
+        <tbody>
+            <tr><td><code>PUID</code> / <code>PGID</code></td><td>Ton utilisateur (commande <code>id</code>, en général 1000).</td></tr>
+            <tr><td><code>PI_HOST</code></td><td>IP du Pi, <code>192.168.1.87</code>.</td></tr>
+            <tr><td><code>MEDIA_PATH</code></td><td>Dossier des médias, <code>/mnt/data/media</code>.</td></tr>
+            <tr><td><code>TZ</code></td><td><code>Europe/Paris</code>.</td></tr>
+            <tr><td><code>CITY</code>, <code>LAT</code>, <code>LON</code></td><td>Ville et coordonnées de la météo.</td></tr>
+            <tr><td><code>ADGUARD_USER</code> / <code>ADGUARD_PASSWORD</code></td><td>Identifiants AdGuard, pour le tableau.</td></tr>
+            <tr><td><code>JELLYFIN_API_KEY</code></td><td>Jellyfin → Tableau de bord → Clés API.</td></tr>
+            <tr><td><code>WG_USER</code> / <code>WG_PASSWORD</code></td><td>Compte admin de wg-easy (sans double authentification).</td></tr>
+        </tbody>
+    </table></div>
+</article>
+
+<article class="chapter" id="adguard" data-intro>
+    <span class="chapter-num">⛨</span>
+    <div class="chapter-head"><small>Référence</small><h2>AdGuard : bloquer les pubs d'un site précis</h2></div>
+    <ol>
+        <li>Ouvre le site sur un appareil réglé, puis AdGuard → <span class="ui">Journal des requêtes</span>, filtré sur son IP.</li>
+        <li>Repère les domaines publicitaires (<code>ads</code>, <code>track</code>, <code>pop</code>, <code>analytics</code>…).</li>
+        <li><span class="ui">Filtres</span> → <span class="ui">Règles personnalisées</span>, une règle par domaine : <code>||rank.similarweb.com^</code></li>
+        <li>Recharge le site. <strong>Une règle à la fois</strong> : si la vidéo ne se lance plus, retire la dernière.</li>
+    </ol>
+    <div class="note note-tip"><b aria-hidden="true">✦</b><div><p><span class="note-label">Astuce</span>Ne bloque jamais les domaines qui servent la vidéo (lecteurs, hébergeurs). Les pubs servies par le site lui-même
+        sont invisibles pour un DNS : pour celles-là, ajoute l'extension <strong>uBlock Origin</strong> au navigateur.</p></div></div>
+</article>
+
+<article class="chapter" id="jellyfin" data-intro>
+    <span class="chapter-num">▶</span>
+    <div class="chapter-head"><small>Référence</small><h2>Jellyfin</h2></div>
+    <h3>Formats pour une lecture directe</h3>
+    <p>Vidéo H264 (ou HEVC si la télé le lit), son AAC ou AC3, sous-titres SRT.
+        Évite les sous-titres image (PGS) et le 4K HDR. Qualité <strong>Maximum / Auto</strong> dans les applis.
+        Le tableau de bord signale tout <strong>transcodage</strong> en rouge.</p>
+    <h3>Ranger une série</h3>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Structure attendue</div>
+<pre>series/
+└── Dragon Ball (1986)/
+    ├── Saison 01/
+    │   └── Dragon Ball S01E01.mkv
+    └── … ou directement les épisodes ici</pre></div>
+    <p>Un dossier par épisode, et Jellyfin croit que chaque dossier est une saison. Pour tout remonter à la racine :</p>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
+<pre>cd "/mnt/data/media/animes/Dragon Ball (1986)"
+find . -mindepth 2 -type f -exec mv -n -t . {} +   <span class="c"># remonte les fichiers</span>
+find . -name '*.nfo' -delete                         <span class="c"># anciennes fiches</span>
+find . -mindepth 1 -type d -empty -delete            <span class="c"># dossiers vides</span></pre></div>
+    <p>Puis dans Jellyfin : la série → <span class="ui">⋮</span> → <span class="ui">Actualiser les métadonnées</span> → <strong>Remplacer toutes les métadonnées</strong>.</p>
+</article>
+
+<article class="chapter" id="copier" data-intro>
+    <span class="chapter-num">⇪</span>
+    <div class="chapter-head"><small>Référence</small><h2>Copier des fichiers</h2></div>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Pour copier…</th><th>Utilise</th></tr></thead>
+        <tbody>
+            <tr><td>Quelques fichiers, depuis un téléphone</td><td>FileBrowser, <code>http://192.168.1.87:8083</code></td></tr>
+            <tr><td>Un gros dossier depuis le PC</td><td><code>rsync -avP "Dragon Ball (1986)" pixobordj@192.168.1.87:/mnt/data/media/animes/</code> (reprend s'il est coupé)</td></tr>
+            <tr><td>Les fichiers du projet</td><td><code>scp</code> vers <code>/opt/pixobordj</code> (hors de portée de FileBrowser)</td></tr>
+        </tbody>
+    </table></div>
+</article>
+
+<article class="chapter" id="tableau" data-intro>
+    <span class="chapter-num">▦</span>
+    <div class="chapter-head"><small>Référence</small><h2>Tableau de bord</h2></div>
+    <p>Conçu pour un écran 16:9, du 1080p au 4K : tout tient sans défilement et le texte de chaque cadre s'adapte à sa taille.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Cadre</th><th>Contenu</th></tr></thead>
+        <tbody>
+            <tr><td>Bandeau</td><td>Horloge, date, état des services et du Pi, météo sur 3 jours.</td></tr>
+            <tr><td>Calendrier</td><td>Jours fériés (or), prochains événements en J-x.</td></tr>
+            <tr><td>Raspberry Pi</td><td>Jauges CPU, mémoire, température, courbe des 5 dernières minutes, réseau, disques.</td></tr>
+            <tr><td>Conteneurs</td><td>Une tuile par service : état, CPU, RAM, durée. Un clic ouvre le service.</td></tr>
+            <tr><td>VPN</td><td>Chaque profil : en ligne (et volume téléchargé), « vu il y a… » ou « jamais connecté ».</td></tr>
+            <tr><td>AdGuard</td><td>Pubs bloquées sur 24 h, courbe heure par heure.</td></tr>
+            <tr><td>Jellyfin</td><td>Qui regarde quoi, alerte transcodage, nombre de films, séries, épisodes.</td></tr>
+        </tbody>
+    </table></div>
+    <div class="note note-info"><b aria-hidden="true">🔒</b><div><p><span class="note-label">Sécurité</span>Le tableau lit Docker via <code>socket-proxy</code> (lecture seule, aucun port publié), tourne sans droits
+        (système de fichiers en lecture seule, aucune capacité) et ne renvoie jamais les clés du VPN au navigateur.</p></div></div>
+</article>
+
+<article class="chapter" id="vpn" data-intro>
+    <span class="chapter-num">⌁</span>
+    <div class="chapter-head"><small>Référence</small><h2>VPN</h2></div>
+    <h3>Si l'IP de la box change</h3>
+    <p>Panne, changement d'offre : le VPN ne se connecte plus. Mets la nouvelle IP dans wg-easy
+        (<span class="ui">Admin → Config → Host</span>), et sur chaque appareil, dans le tunnel, le <span class="ui">point de terminaison</span> <code>nouvelle-ip:51820</code>.</p>
+    <h3>Pourquoi le compose modifie le démarrage de wg-easy</h3>
+    <p>Le noyau récent du Pi (6.18) n'a plus l'ancien iptables « legacy » que l'image choisit par défaut
+        (erreur <code>Module ip_tables not found</code>). Le <code>compose.yaml</code> bascule l'image sur <code>iptables-nft</code> avant son démarrage normal.</p>
+</article>
+
+<article class="chapter" id="ecran" data-intro>
+    <span class="chapter-num">▣</span>
+    <div class="chapter-head"><small>Référence</small><h2>Écran</h2></div>
+    <h3>Commandes</h3>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Action</th><th>Commande</th></tr></thead>
+        <tbody>
+            <tr><td>Éteindre / rallumer l'écran</td><td><code>ecran off</code> · <code>ecran on</code></td></tr>
+            <tr><td>Recharger (après une mise à jour)</td><td><code>sudo systemctl restart kiosk</code></td></tr>
+            <tr><td>Voir les erreurs de l'affichage</td><td><code>sudo journalctl -u kiosk -n 50</code></td></tr>
+            <tr><td>Désactiver l'affichage</td><td><code>sudo systemctl disable --now kiosk</code></td></tr>
+            <tr><td>Changer de mode ou d'adresse</td><td>Relancer <code>install-kiosk.sh</code></td></tr>
+        </tbody>
+    </table></div>
+    <h3>Mode terminal</h3>
+    <p>Il lit la même API que la page (<code>:3001</code>) et montre tout ce qui tient à l'écran : plus il y a de place,
+        plus il en montre (tous les conteneurs, la météo de la semaine).</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Zone</th><th>Contenu</th></tr></thead>
+        <tbody>
+            <tr><td>En-tête</td><td>Grande horloge, date, météo du moment (ressenti, vent, humidité). Le personnage s'y promène.</td></tr>
+            <tr><td>Météo</td><td>Jusqu'à 7 jours.</td></tr>
+            <tr><td>Système</td><td>Courbes CPU, température et réseau sur 10 min, charge, mémoire, place libre des disques.</td></tr>
+            <tr><td>Calendrier</td><td>Mois en cours, jours fériés (orange), prochains événements en J-x.</td></tr>
+            <tr><td>Homelab</td><td>La mascotte et l'état global en clair.</td></tr>
+            <tr><td>Conteneurs, Jellyfin, VPN, AdGuard</td><td>Comme sur la page. Un conteneur en panne reste toujours visible, en rouge.</td></tr>
+        </tbody>
+    </table></div>
+    <p><strong>Taille du texte</strong> : calculée selon la résolution pour avoir environ 130 colonnes × 38 lignes (24 px en 1080p, 32 px en 1440p).
+        Pour la forcer, en pixels : <code>install-kiosk.sh terminal "" 28</code>.
+        Le kiosque lance <code>terminal.py</code> directement depuis <code>/opt/pixobordj</code> : après un <code>rsync</code>, <code>sudo systemctl restart kiosk</code> suffit.</p>
+    <p><strong>Essayer depuis le PC</strong> : <code>python3 raspberry/tableau/terminal.py http://192.168.1.87:3001</code> (paquets <code>python3-rich</code> et <code>python3-pil</code>).
+        La mascotte et le personnage n'apparaissent que dans un terminal qui affiche le Sixel, comme <code>foot</code>.</p>
+    <h3>Mode navigateur</h3>
+    <p>Le second argument de <code>install-kiosk.sh</code> est le zoom : <code>1.0</code> pour le tableau, qui s'adapte déjà à l'écran. <code>?eco</code> allège la page pour le Pi : horloge sans secondes, compte à rebours à la minute,
+        aucune animation (mascotte et personnage figés sur une image par état), rafraîchissements espacés. Dans un navigateur, l'adresse sans <code>?eco</code> garde la version complète.</p>
+    <h3>États de la mascotte et du personnage</h3>
+    <div class="table-wrap"><table>
+        <thead><tr><th>État</th><th>Quand</th><th>Le personnage</th></tr></thead>
+        <tbody>
+            <tr><td>Tout va bien</td><td>Le reste du temps.</td><td>Patrouille dans l'en-tête.</td></tr>
+            <tr><td>Gros calcul</td><td>CPU ≥ 80 %, charge ≥ 1 par cœur ou ≥ 70 °C.</td><td>Court.</td></tr>
+            <tr><td>Attention</td><td>Un conteneur arrêté ou malsain, un disque ≥ 95 %, ≥ 78 °C.</td><td>A mal.</td></tr>
+            <tr><td>Services morts</td><td>Aucun conteneur ne tourne, ou le tableau ne répond plus.</td><td>Tombe et reste au sol.</td></tr>
+            <tr><td>Au repos</td><td>Entre 0 h et 6 h si le CPU est sous 15 %.</td><td>Reste immobile.</td></tr>
+            <tr><td>Mise à jour</td><td><code>apt</code> / <code>dpkg</code> en cours sur le Pi.</td><td>Patrouille.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Les seuils se règlent en haut de <code>animation/etat.py</code>.</p>
+</article>
+
+<!-- 14 -->
+<article class="chapter" id="depannage" data-intro>
+    <span class="chapter-num">?</span>
+    <div class="chapter-head"><small>Référence</small><h2>Dépannage</h2></div>
+    <p>Les problèmes rencontrés pendant la mise en place, et leur solution.</p>
+    <div class="faq">
+        <details><summary>Jellyfin ou FileBrowser redémarre en boucle</summary>
+            <div class="faq-body"><p>Docker a créé leurs dossiers en root. <code>sudo chown -R $USER: jellyfin filebrowser</code> puis <code>docker compose up -d</code>.</p></div></details>
+        <details><summary>L'horloge est décalée d'une heure</summary>
+            <div class="faq-body"><p><code>sudo timedatectl set-timezone Europe/Paris</code> et <code>TZ=Europe/Paris</code> dans <code>.env</code>.</p></div></details>
+        <details><summary>AdGuard ne bloque aucune pub</summary>
+            <div class="faq-body"><p>L'appareil n'utilise pas le Pi comme DNS. Règle le DNS à la main, coupe l'IPv6 de la box et le DNS sécurisé du navigateur (étape 6 du guide).
+                <code>nslookup doubleclick.net</code> doit répondre <code>0.0.0.0</code>.</p></div></details>
+        <details><summary>Tableau : « Jellyfin : HTTP Error 401 »</summary>
+            <div class="faq-body"><p>Clé API fausse ou supprimée : recrée-la dans Jellyfin, colle-la dans <code>JELLYFIN_API_KEY</code>, puis <code>docker compose up -d tableau</code>.</p></div></details>
+        <details><summary>Tableau : la RAM des conteneurs reste vide</summary>
+            <div class="faq-body"><p>La ligne <code>cgroup_memory</code> manque dans <code>/boot/firmware/cmdline.txt</code> (étape 3 du guide). Ajoute-la et redémarre.</p></div></details>
+        <details><summary>L'écran n'affiche pas la nouvelle version ou est mal cadré</summary>
+            <div class="faq-body"><p><code>sudo systemctl restart kiosk</code>. Si le tableau est coupé : en mode navigateur, relance <code>install-kiosk.sh</code> avec le zoom <code>1.0</code> ;
+                en mode terminal, baisse la taille du texte (<code>install-kiosk.sh terminal "" 20</code>, en pixels : plus petit = plus de détails).</p></div></details>
+        <details><summary>Mode terminal : ni mascotte ni personnage</summary>
+            <div class="faq-body"><p><code>python3-pil</code> manque (relance <code>install-kiosk.sh terminal</code>) ou le dossier <code>animation/</code> n'est pas sur le Pi (<code>rsync</code>).
+                Les erreurs s'affichent avec <code>sudo journalctl -u kiosk -n 50</code>.</p></div></details>
+        <details><summary>install-kiosk.sh : « L'utilisateur kiosk ne peut pas lire… »</summary>
+            <div class="faq-body"><p>Le kiosque doit pouvoir lire le dépôt. <code>sudo chmod o+x /opt/pixobordj /opt/pixobordj/raspberry &amp;&amp; sudo chmod -R o+rX /opt/pixobordj/raspberry/tableau /opt/pixobordj/animation</code>
+                (le <code>.env</code> reste privé).</p></div></details>
+        <details><summary>wg-easy : « Module ip_tables not found »</summary>
+            <div class="faq-body"><p>Le <code>compose.yaml</code> n'est pas à jour (bloc <code>entrypoint</code> de wg-easy). Recopie-le puis <code>docker compose up -d --force-recreate wg-easy</code>.</p></div></details>
+        <details><summary>L'interface wg-easy (:51821) ne répond pas</summary>
+            <div class="faq-body"><p>wg-easy a peut-être été lancé sur le PC au lieu du Pi, ou il a planté : <code>docker compose logs wg-easy</code> <strong>sur le Pi</strong>.</p></div></details>
+        <details><summary>Le VPN se connecte mais rien ne s'ouvre</summary>
+            <div class="faq-body"><p>Vérifie la redirection 51820/UDP, que <span class="ui">Host</span> est l'IP WAN actuelle et que <span class="ui">Allowed IPs</span> vaut <code>192.168.1.0/24</code>.
+                Dans l'appli WireGuard, « Données reçues » doit augmenter.</p></div></details>
+        <details><summary>Le Pi chauffe (plus de 80 °C)</summary>
+            <div class="faq-body"><p>Ajoute un ventilateur ou un radiateur. <code>vcgencmd get_throttled</code> doit répondre <code>0x0</code>.</p></div></details>
+    </div>
+</article>
+
+        </div>
+    </div>
+</section>
+
+</main>
+
+
+<footer>
+    <div class="footer-top">
+        <a class="footer-brand" href="https://pixoglace.github.io/">
+            <img src="https://pixoglace.github.io/static/assets/PixoGlace_small.png" alt="" width="56" height="46">
+            <span><strong>PixoGlace</strong><small>Molding pixels into innovation.</small></span>
+        </a>
+        <nav aria-label="Navigation de pied de page">
+            <a href="./">Tous les guides</a>
+            <a href="raspberry.html">Raspberry Pi</a>
+            <a href="reference.html">Référence Pi</a>
+            <a href="proxmox.html">PC + Proxmox</a>
+            <a href="https://github.com/PixoGlace" rel="me noopener">GitHub ↗</a>
+        </nav>
+    </div>
+    <div class="footer-bottom">
+        <p>© <span id="current-year">2026</span> PixoGlace · code et guides sous licence <a href="https://github.com/PixoGlace/pixobordj/blob/main/LICENSE">GPL-3.0</a></p>
+        <p>Fait avec curiosité et beaucoup de pixels.</p>
+    </div>
+</footer>
+
+<script src="static/guide.js"></script>
+</body>
+</html>

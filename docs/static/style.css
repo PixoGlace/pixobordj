@@ -158,6 +158,7 @@ code, pre { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospac
 }
 .toc a::before { content: counter(toc, decimal-leading-zero); color: var(--blue-strong); font-size: 0.7rem; font-weight: 820; padding-top: 2px; }
 .toc a.is-done::before { content: "✓"; color: var(--mint-strong); font-size: 0.8rem; }
+.toc .toc-title a::before { content: "↗"; }
 .toc a:hover, .toc a[aria-current="true"] { background: var(--blue); }
 
 /* Étapes : frise verticale */
@@ -265,6 +266,38 @@ td:first-child { font-weight: 680; }
 .note-tip { border-color: var(--blue-strong); background: var(--blue); }
 :root[data-theme="dark"] .note > b { background: rgba(255, 255, 255, 0.85); }
 
+/* Personnages : planches de sprites (docs/static/assets/sprites, tirées de animation/) */
+.sprite { flex: none; width: var(--w); height: var(--h); background: var(--img) 0 0 / calc(var(--w) * var(--n)) 100% no-repeat; image-rendering: pixelated; animation: sprite var(--t, 900ms) steps(var(--n)) infinite; }
+@keyframes sprite { to { background-position-x: calc(var(--w) * var(--n) * -1); } }
+.perso { --w: 87px; --h: 100px; --n: 5; --t: 1100ms; --img: url("assets/sprites/perso-idle.webp"); }
+.perso.is-happy { --n: 3; --t: 450ms; --img: url("assets/sprites/perso-jump.webp"); }
+.bot { --w: 48px; --h: 48px; --n: 4; --img: url("assets/sprites/serveur-ok.png"); }
+.bot-warn { --img: url("assets/sprites/serveur-warn.png"); }
+
+/* Schémas des étapes (SVG à fond clair, lisibles dans les deux thèmes) */
+.figure-schema { max-width: 900px; margin: 18px 0 22px; }
+.figure-schema img { width: 100%; border: 1px solid var(--line); border-radius: 18px; }
+
+/* Le personnage présente l'étape */
+.guide-says { display: flex; align-items: flex-end; gap: 6px; max-width: 760px; margin: 0 0 22px; }
+.bubble { position: relative; margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--line); border-radius: 18px; background: var(--white); font-size: 1.04rem; }
+.bubble::before { content: ""; position: absolute; left: -7px; bottom: 18px; width: 12px; height: 12px; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line); background: var(--white); transform: rotate(45deg); }
+
+/* Sous-étapes : une action, une commande */
+.todo { counter-reset: todo; list-style: none; padding-left: 0 !important; }
+.todo > li { counter-increment: todo; position: relative; margin: 22px 0 !important; padding-left: 44px; }
+.todo > li::before { content: counter(todo); position: absolute; left: 0; top: 0; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--blue); color: var(--ink); font-size: 0.85rem; font-weight: 800; }
+.todo > li > p:first-child { margin-top: 2px; }
+.todo .terminal-card { margin: 10px 0; }
+
+/* Encadré avec la mascotte serveur (résultat attendu, attention) */
+.note:has(> .bot) { grid-template-columns: 48px 1fr; align-items: center; }
+.note-ok { background: var(--mint); }
+
+/* « Ça ne marche pas ? » et « Pour aller plus loin » */
+.chapter .faq { margin: 18px 0; max-width: 860px; }
+.faq .faq-body ul { margin: 0; }
+
 /* FAQ */
 .faq { display: grid; gap: 10px; }
 .faq details { border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
@@ -367,4 +400,5 @@ footer { padding: 56px 0 28px; border-top: 1px solid var(--line); }
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     *, *::before, *::after { transition-duration: 0.01ms !important; }
+    .sprite { animation: none; }
 }
