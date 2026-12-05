@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PixoBordj Pi</title>
+<style>
+  /* Thème tiré du logo : nuit du désert, pierre ocre du bordj, couleurs des arches (mêmes valeurs dans terminal.py) */
+  :root {
+    --bg: #140d0a;
+    --panel: #1d1410;
+    --panel-2: #241914;
+    --line: #35261d;
+    --text: #f6ebdc;
+    --muted: #a8907a;
+    --faint: #6a5444;
+    --gold: #f4b765;
+    --gold-soft: rgba(244, 183, 101, 0.13);
+    --teal: #74b3a8;
+    --teal-soft: rgba(116, 179, 168, 0.13);
+    --green: #6cc787;
+    --amber: #f8a124;
+    --red: #e0604c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  /* La page remplit tout écran 16:9 ; ensuite chaque cadre adapte son texte à SA taille (voir .fit) */
+  html { font-size: min(0.8vw, 1.42vh); background: var(--bg); }
+  .eco *, .eco *::before, .eco *::after { transition: none !important; }   /* kiosque : aucune animation */
+  body {
+    height: 100vh; overflow: hidden;
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    font-variant-numeric: tabular-nums;
+    background:
+      radial-gradient(60rem 40rem at 0% 0%, rgba(244, 183, 101, 0.08), transparent 70%),
+      radial-gradient(60rem 40rem at 100% 100%, rgba(116, 179, 168, 0.06), transparent 70%),
+      var(--bg);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.32fr) minmax(0, 1fr);
+    /* minmax(0, …) : une rangée ne grandit jamais pour son contenu (fini les cadres coupés) */
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 0.4fr);
+    grid-template-areas:
+      "top  top  top"
+      "pray cal  sys"
+      "bot  bot  bot";
+    gap: 1.1rem;
+    padding: 1.2rem 1.5rem 1.4rem;
+  }
+  .panel {
+    container-type: size;
+    background: linear-gradient(180deg, var(--panel-2), var(--panel) 30%);
+    border: 1px solid var(--line);
+    border-radius: 1.1rem;
+    padding: 1.2rem 1.4rem;
+    min-height: 0; min-width: 0; overflow: hidden;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 1.2rem 2.4rem rgba(0, 0, 0, 0.25);
+  }
+  /* Contenu d'un cadre : 1em = taille qui fait tenir --h × --w (en em) dans le cadre, 1rem au maximum */
+  .fit {
+    height: 100%; min-height: 0;
+    display: flex; flex-direction: column; gap: 0.9em;
+    font-size: min(var(--max, 1rem), calc(100cqh / var(--h)), calc(100cqw / var(--w)));
+  }
+  .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1em; flex: none; }
+  .label { font-size: 0.82em; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .sub { color: var(--muted); font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gold { color: var(--gold); }
+  .err { color: var(--amber); font-size: 0.95em; }
+  .hint { font-size: 0.95em; color: var(--muted); line-height: 1.5; }
+  .hint code { color: var(--gold); }
+  .ar { font-family: "Noto Naskh Arabic", "Noto Sans Arabic", serif; }
+  .dot { width: 0.65em; height: 0.65em; border-radius: 50%; background: var(--green); color: var(--green); box-shadow: 0 0 0.8em currentColor; flex: none; display: inline-block; }
+  .dot.warn { background: var(--amber); color: var(--amber); }
+  .dot.bad { background: var(--red); color: var(--red); }
+  .dot.off { background: var(--faint); color: transparent; box-shadow: none; }
+  .bar { height: 0.5em; border-radius: 1em; background: var(--line); overflow: hidden; flex: none; }
+  .bar > div { height: 100%; border-radius: inherit; background: var(--gold); transition: width 0.8s ease; }
+
+  /* Anneau (jauges + compte à rebours) */
+  .ring { position: relative; flex: none; aspect-ratio: 1; }
+  .ring svg { width: 100%; height: 100%; transform: rotate(-90deg); display: block; }
+  .ring .track { stroke: var(--line); }
+  .ring .val { transition: stroke-dashoffset 0.8s ease, stroke 0.4s; stroke-linecap: round; }
+  .ring .in { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+
+  /* ------------------------------------------------------------ Bandeau */
+  .top { grid-area: top; display: flex; align-items: center; gap: 1.8rem; padding: 0.3rem 0.4rem 0; min-width: 0; }
+  .clock { font-size: 5.4rem; font-weight: 200; line-height: 0.9; letter-spacing: -0.03em; white-space: nowrap; }
+  .clock small { font-size: 0.34em; color: var(--gold); margin-left: 0.2em; letter-spacing: 0; }
+  .dates { flex: none; }
+  .dates .greg { font-size: 1.7rem; white-space: nowrap; }
+  .dates .greg::first-letter { text-transform: uppercase; }
+  .dates .hijri { font-size: 1.25rem; color: var(--gold); margin-top: 0.3rem; white-space: nowrap; }
+  .status { margin-left: auto; display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }   /* l'une sur l'autre : plus de place pour le texte */
+  /* Logo, personnage (marche dans la scène vide) et mascotte : images du dossier animation/ */
+  .logo { height: 5.6rem; width: auto; flex: none; image-rendering: pixelated; }
+  .scene { flex: 1 1 0; align-self: stretch; position: relative; min-width: 7rem; }
+  .scene img { position: absolute; left: 0; bottom: 0; height: 4.6rem; }
+  .eco .scene img { left: 50%; transform: translateX(-50%) !important; }   /* écran du Pi : immobile, au milieu */
+  .mascot { height: 2.4rem; margin: -0.5rem 0 -0.5rem -0.5rem; flex: none; image-rendering: pixelated; }
+  .top img:not([src]) { display: none; }
+  #pill-health { display: flex; align-items: center; gap: 0.6rem; min-width: 0; overflow: hidden; }
+  #pill-health > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .mascot[src] + #pill-health .dot { display: none; }          /* la mascotte remplace le point d'état */
+  .pill {
+    display: flex; align-items: center; gap: 0.6rem; min-width: 0;
+    border: 1px solid var(--line); background: var(--panel); border-radius: 99rem;
+    padding: 0.45rem 1.1rem; font-size: 1rem; color: var(--muted); white-space: nowrap;
+  }
+  .pill > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+  .pill b { color: var(--text); font-weight: 600; }
+  .weather { display: flex; align-items: center; gap: 1.6rem; flex: none; }
+  .now-w { display: flex; align-items: center; gap: 0.8rem; }
+  .now-w .ico { font-size: 3.2rem; line-height: 1; }
+  .now-w .t { font-size: 2.5rem; font-weight: 300; }
+  .now-w .d { font-size: 0.95rem; color: var(--muted); line-height: 1.35; white-space: nowrap; }
+  .fc { display: flex; gap: 1rem; border-left: 1px solid var(--line); padding-left: 1.4rem; }
+  .fc div { text-align: center; font-size: 0.9rem; color: var(--muted); line-height: 1.5; }
+  .fc .ico { font-size: 1.6rem; display: block; }
+  .fc b { color: var(--text); font-weight: 500; }
+
+  /* ------------------------------------------------------------ Prières */
+  .pray { grid-area: pray; }
+  .pray .fit { --h: 36; --w: 30; }
+  .next { display: flex; align-items: center; gap: 1.5em; flex: none; }
+  .next .ring { width: 9.5em; }
+  .next .ring .in b { font-size: 2em; font-weight: 300; }
+  .next .ring .in span { font-size: 0.78em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+  .next .name { font-size: 2.8em; font-weight: 600; line-height: 1.05; white-space: nowrap; }
+  .next .name .ar { font-size: 0.68em; color: var(--gold); font-weight: 400; margin-left: 0.25em; }
+  .next .at { font-size: 1.25em; color: var(--muted); margin-top: 0.3em; }
+  .next .at b { color: var(--text); font-size: 1.45em; font-weight: 300; margin-left: 0.2em; }
+  .plist { list-style: none; display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 0.25em; }
+  .plist li {
+    flex: 1; min-height: 0;
+    display: grid; grid-template-columns: 1fr auto 1.2em; align-items: center; gap: 1em;
+    padding: 0 0.8em; border-radius: 0.6em; font-size: 1.3em; border-left: 0.2em solid transparent;
+  }
+  .plist li .ar { color: var(--muted); font-size: 0.85em; margin-left: 0.45em; }
+  .plist li .t { font-size: 1.08em; }
+  .plist li .mark { color: var(--faint); font-size: 0.75em; text-align: center; }
+  .plist li.past, .plist li.past .ar { color: var(--faint); }
+  .plist li.sunrise { font-size: 1.05em; color: var(--muted); }
+  .plist li.is-next { background: var(--gold-soft); border-left-color: var(--gold); }
+  .plist li.is-next .t, .plist li.is-next .mark, .plist li.is-next .ar { color: var(--gold); }
+
+  /* ------------------------------------------------------------ Calendrier */
+  .cal { grid-area: cal; }
+  .cal .fit { --h: 36; --w: 46; gap: 0.6em; }
+  .cal .month { font-size: 1.9em; font-weight: 300; white-space: nowrap; }
+  .cal .month::first-letter { text-transform: uppercase; }
+  .wdays, .days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0.35em; }
+  .wd { text-align: center; font-size: 0.82em; letter-spacing: 0.14em; color: var(--muted); text-transform: uppercase; }
+  .wd.we { color: var(--faint); }
+  .days { flex: 1; min-height: 0; }
+  .day {
+    position: relative; border-radius: 0.6em; padding: 0.35em 0.5em;
+    background: rgba(255, 255, 255, 0.015); border: 1px solid transparent;
+    display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden;
+  }
+  .day .n { font-size: 1.3em; font-weight: 500; line-height: 1.1; }
+  .day .h { position: absolute; top: 0.45em; right: 0.55em; font-size: 0.78em; color: var(--faint); }
+  .day .ev { margin-top: auto; font-size: 0.72em; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .day.we .n { color: var(--muted); }
+  .day.out { opacity: 0.3; }
+  .day.ferie { background: var(--gold-soft); }
+  .day.ferie .ev { color: var(--gold); }
+  .day.islam { background: var(--teal-soft); }
+  .day.islam .ev { color: var(--teal); }
+  .day.today { border-color: var(--gold); box-shadow: 0 0 1.2em rgba(244, 183, 101, 0.25); }
+  .day.today .n { color: var(--gold); }
+  .upcoming { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5em; flex: none; }
+  .up { border: 1px solid var(--line); border-radius: 0.6em; padding: 0.45em 0.7em; border-left: 0.22em solid var(--gold); min-width: 0; }
+  .up.islam { border-left-color: var(--teal); }
+  .up .nm { font-size: 0.95em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .up .when { font-size: 0.82em; color: var(--muted); margin-top: 0.1em; display: flex; justify-content: space-between; gap: 0.5em; }
+  .up .when b { color: var(--gold); font-weight: 600; }
+  .up.islam .when b { color: var(--teal); }
+
+  /* ------------------------------------------------------------ Système */
+  .sys { grid-area: sys; }
+  .sys .fit { --h: 34; --w: 31; }
+  .gauges { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6em; flex: none; }
+  .gauge { display: flex; flex-direction: column; align-items: center; gap: 0.4em; min-width: 0; }
+  .gauge .ring { width: 6.6em; }
+  .gauge .in b { font-size: 1.8em; font-weight: 300; }
+  .gauge .in i { font-style: normal; font-size: 0.5em; color: var(--muted); }
+  .gauge .cap { font-size: 0.78em; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+  .gauge .det { font-size: 0.85em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .chart { flex: 1; min-height: 3em; border-top: 1px solid var(--line); padding-top: 0.5em; display: flex; flex-direction: column; gap: 0.3em; }
+  .chart svg { flex: 1; width: 100%; min-height: 0; }
+  .legend { display: flex; gap: 1.1em; font-size: 0.82em; color: var(--muted); white-space: nowrap; }
+  .legend i { display: inline-block; width: 0.8em; height: 0.2em; border-radius: 1em; vertical-align: middle; margin-right: 0.4em; }
+  .kv { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5em; flex: none; }
+  .kv div { background: rgba(255, 255, 255, 0.02); border: 1px solid var(--line); border-radius: 0.6em; padding: 0.4em 0.7em; min-width: 0; }
+  .kv span { display: block; font-size: 0.74em; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+  .kv b { font-size: 1.15em; font-weight: 400; white-space: nowrap; }
+  .disks { display: flex; flex-direction: column; gap: 0.5em; flex: none; }
+  .disk { display: grid; grid-template-columns: 5.5em 1fr auto; align-items: center; gap: 0.8em; font-size: 0.95em; }
+  .disk .sub { font-size: 0.9em; }
+
+  /* ------------------------------------------------------------ Rangée du bas */
+  .bot { grid-area: bot; display: grid; grid-template-columns: minmax(0, 2.1fr) repeat(3, minmax(0, 1fr)); gap: 1.1rem; min-height: 0; }
+
+  .cont .fit { --h: 12.5; --w: 44; gap: 0.7em; }
+  .tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: 0.6em; flex: 1; min-height: 0; }
+  .tile {
+    display: flex; flex-direction: column; justify-content: center; gap: 0.45em; text-decoration: none; color: inherit; min-width: 0; min-height: 0;
+    border: 1px solid var(--line); border-radius: 0.7em; padding: 0.5em 0.85em;
+    background: rgba(255, 255, 255, 0.02); transition: border-color 0.2s, background 0.2s;
+  }
+  a.tile:hover { border-color: var(--gold); background: var(--gold-soft); }
+  .tile .tt { display: flex; align-items: center; gap: 0.5em; font-size: 1.05em; font-weight: 500; min-width: 0; }
+  .tile .tt .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .tt .since { margin-left: auto; font-size: 0.8em; color: var(--muted); font-weight: 400; white-space: nowrap; }
+  .tile .bar { height: 0.35em; }
+  .tile .nums { display: flex; justify-content: space-between; gap: 0.5em; font-size: 0.88em; color: var(--muted); white-space: nowrap; }
+  .tile .nums b { color: var(--text); font-weight: 400; }
+  .tile.stopped { opacity: 0.55; }
+
+  .vpn .fit, .adg .fit, .jf .fit { --h: 12; --w: 18; --max: 1.3rem; gap: 0.6em; }
+  .rows { display: flex; flex-direction: column; gap: 0.35em; flex: 1; min-height: 0; overflow: hidden; }
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.6em; font-size: 0.95em; }
+  .row .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .st { font-size: 0.85em; color: var(--muted); white-space: nowrap; text-align: right; }
+  .row .st b { color: var(--green); font-weight: 500; }
+  .row.disabled { opacity: 0.45; }
+  .big { display: flex; align-items: baseline; gap: 0.6em; flex: none; }
+  .big b { font-size: 2.1em; font-weight: 300; }
+  .big .sub { white-space: normal; font-size: 0.85em; line-height: 1.3; }
+  .big .sub b { font-size: 1.1em; color: var(--text); font-weight: 500; }
+  .spark { flex: 1; min-height: 1em; width: 100%; }
+  .play { display: flex; flex-direction: column; gap: 0.45em; flex: 1; min-height: 0; justify-content: center; overflow: hidden; }
+  .play .it { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.15em 0.6em; font-size: 0.92em; }
+  .play .it > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .play .it .who { color: var(--muted); font-size: 0.85em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .play .it .bar { grid-column: 1 / -1; height: 0.3em; }
+  .tag { font-size: 0.75em; padding: 0.05em 0.5em; border-radius: 1em; border: 1px solid currentColor; }
+  .counts { display: flex; flex-wrap: wrap; gap: 0.2em 1.1em; font-size: 0.88em; color: var(--muted); flex: none; }
+  .counts b { color: var(--text); font-size: 1.25em; font-weight: 400; margin-right: 0.25em; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ Bandeau -->
+<header class="top">
+  <img class="logo" src="sprites/logo.png" alt="PixoBordj" onerror="this.remove()">
+  <div class="clock" id="clock">--:--</div>
+  <div class="dates">
+    <div class="greg" id="greg">…</div>
+    <div class="hijri" id="hijri"></div>
+  </div>
+  <div class="scene" id="scene"><img id="hero" alt=""></div>
+  <div class="status">
+    <div class="pill"><img class="mascot" id="mascot" alt=""><span id="pill-health"><span class="dot off"></span><span>…</span></span></div>
+    <div class="pill" id="pill-host"><span class="dot off"></span><span>…</span></div>
+  </div>
+  <div class="weather" id="weather"></div>
+</header>
+
+<!-- ============================================================ Prières -->
+<section class="panel pray"><div class="fit">
+  <div class="head"><span class="label">Prochaine prière</span><span class="sub" id="p-city"></span></div>
+  <div class="next">
+    <div class="ring" id="p-ring"></div>
+    <div>
+      <div class="name" id="p-name">…</div>
+      <div class="at">à <b id="p-time">--:--</b></div>
+    </div>
+  </div>
+  <ul class="plist" id="p-list"></ul>
+</div></section>
+
+<!-- ============================================================ Calendrier -->
+<section class="panel cal"><div class="fit">
+  <div class="head"><span class="month" id="c-month">…</span><span class="sub gold" id="c-hijri"></span></div>
+  <div class="wdays">
+    <div class="wd">Lun</div><div class="wd">Mar</div><div class="wd">Mer</div><div class="wd">Jeu</div>
+    <div class="wd">Ven</div><div class="wd we">Sam</div><div class="wd we">Dim</div>
+  </div>
+  <div class="days" id="c-days"></div>
+  <div class="upcoming" id="c-up"></div>
+</div></section>
+
+<!-- ============================================================ Système -->
+<section class="panel sys"><div class="fit">
+  <div class="head"><span class="label">Raspberry Pi</span><span class="sub" id="s-host"></span></div>
+  <div class="gauges">
+    <div class="gauge"><div class="ring" id="g-cpu"></div><div class="cap">Processeur</div><div class="det" id="g-cpu-d"></div></div>
+    <div class="gauge"><div class="ring" id="g-mem"></div><div class="cap">Mémoire</div><div class="det" id="g-mem-d"></div></div>
+    <div class="gauge"><div class="ring" id="g-temp"></div><div class="cap">Température</div><div class="det" id="g-temp-d"></div></div>
+  </div>
+  <div class="chart">
+    <div class="legend"><span><i style="background:var(--gold)"></i>CPU %</span><span><i style="background:var(--red)"></i>Température</span><span style="margin-left:auto">5 dernières minutes</span></div>
+    <svg id="s-chart" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>
+  </div>
+  <div class="kv">
+    <div><span>Réception</span><b id="s-rx">–</b></div>
+    <div><span>Envoi</span><b id="s-tx">–</b></div>
+    <div><span>Allumé depuis</span><b id="s-up">–</b></div>
+  </div>
+  <div class="disks" id="s-disks"></div>
+</div></section>
+
+<!-- ============================================================ Rangée du bas -->
+<div class="bot">
+  <section class="panel cont"><div class="fit">
+    <div class="head"><span class="label">Conteneurs</span><span class="sub" id="k-sum"></span></div>
+    <div class="tiles" id="k-tiles"></div>
+  </div></section>
+
+  <section class="panel vpn"><div class="fit">
+    <div class="head"><span class="label">VPN</span><span class="sub" id="v-sum"></span></div>
+    <div class="rows" id="v-body"></div>
+  </div></section>
+
+  <section class="panel adg"><div class="fit">
+    <div class="head"><span class="label">AdGuard · 24 h</span><span class="sub" id="a-avg"></span></div>
+    <div id="a-body" style="display:flex;flex-direction:column;gap:0.5em;flex:1;min-height:0"></div>
+  </div></section>
+
+  <section class="panel jf"><div class="fit">
+    <div class="head"><span class="label">Jellyfin</span><span class="sub" id="j-sum"></span></div>
+    <div id="j-body" style="display:flex;flex-direction:column;gap:0.5em;flex:1;min-height:0"></div>
+  </div></section>
+</div>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const nf = new Intl.NumberFormat("fr-FR");
+const pad = (n) => String(n).padStart(2, "0");
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let META = { tz: undefined, city: "", hostname: "raspberry" };
+// ?eco (écran du Pi) : pas de secondes ni d'animations, rafraîchissements espacés → Chromium et Docker au repos
+const ECO = new URLSearchParams(location.search).has("eco");
+if (ECO) document.documentElement.classList.add("eco");
+
+async function api(path) {
+  const r = await fetch(path, { cache: "no-store" });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  if (d && d.error) throw new Error(d.error);
+  return d;
+}
+function bytes(b, unit = "o") {
+  if (b == null) return "–";
+  const u = ["", "k", "M", "G", "T"]; let i = 0;
+  while (b >= 1000 && i < u.length - 1) { b /= 1000; i++; }
+  return `${nf.format(+b.toFixed(b < 10 && i ? 1 : 0))} ${u[i]}${unit}`;
+}
+function duration(sec) {
+  const d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600), m = Math.floor(sec % 3600 / 60);
+  return d ? `${d} j ${h} h` : h ? `${h} h ${pad(m)}` : `${m} min`;
+}
+// Couleur selon des seuils : [[limite, couleur], …]
+const level = (v, steps) => (steps.find(([lim]) => v < lim) || steps[steps.length - 1])[1];
+
+// Anneau SVG (jauges + compte à rebours)
+function ring(el, pct, color, inner, stroke = 9) {
+  const r = 50 - stroke / 2, c = 2 * Math.PI * r;
+  if (!el.dataset.ready) {
+    el.innerHTML = `<svg viewBox="0 0 100 100"><circle class="track" cx="50" cy="50" r="${r}" fill="none" stroke-width="${stroke}"/>
+      <circle class="val" cx="50" cy="50" r="${r}" fill="none" stroke-width="${stroke}" stroke-dasharray="${c}" stroke-dashoffset="${c}"/></svg><div class="in"></div>`;
+    el.dataset.ready = 1;
+  }
+  const v = el.querySelector(".val");
+  v.style.strokeDashoffset = c * (1 - Math.max(0, Math.min(100, pct)) / 100);
+  v.style.stroke = color;
+  el.querySelector(".in").innerHTML = inner;
+}
+
+// Courbe : séries [{values, max, color}] dans un SVG viewBox 300×100
+function chart(svg, series) {
+  svg.innerHTML = series.map(({ values, max, color }) => {
+    if (values.length < 2) return "";
+    const pts = values.map((v, i) => `${(i / (values.length - 1) * 300).toFixed(1)},${(97 - Math.min(v / max, 1) * 92).toFixed(1)}`);
+    return `<path d="M0,100 L${pts.join(" L")} L300,100 Z" fill="${color}" opacity="0.12"/>
+            <polyline points="${pts.join(" ")}" fill="none" stroke="${color}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`;
+  }).join("");
+}
+
+/* ================================================================ Horloge */
+function tickClock() {
+  const f = new Intl.DateTimeFormat("fr-FR", { timeZone: META.tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+  const p = Object.fromEntries(f.formatToParts(new Date()).map((x) => [x.type, x.value]));
+  $("clock").innerHTML = `${p.hour}:${p.minute}${ECO ? "" : `<small>${p.second}</small>`}`;
+}
+const todayKey = () => new Date().toLocaleDateString("sv", { timeZone: META.tz });
+
+/* ================================================================ Prières */
+const ORDER = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+let P = null, pLoaded = 0;
+
+async function loadPrayers() {
+  pLoaded = Date.now();
+  try {
+    P = await api("api/prayers");
+    $("greg").textContent = P.date_text;
+    $("hijri").textContent = P.hijri.text;
+    $("p-city").textContent = P.city;
+    $("p-list").innerHTML = ORDER.map((k) => `<li id="pl-${k}" class="${k === "sunrise" ? "sunrise" : ""}">
+      <span>${esc(P.labels[k].fr)}<span class="ar">${esc(P.labels[k].ar)}</span></span>
+      <span class="t">${P.timings[k]}</span><span class="mark"></span></li>`).join("");
+    tickPrayers();
+  } catch (e) { $("p-name").innerHTML = `<span class="err">Prières indisponibles</span>`; }
+}
+
+function tickPrayers() {
+  if (!P) return;
+  const now = new Date();
+  const at = (k) => new Date(P.timings_iso[k]);
+  const nextKey = ORDER.find((k) => k !== "sunrise" && at(k) > now);
+  let nextAt, prevAt, name, time;
+  if (nextKey) {
+    nextAt = at(nextKey); name = P.labels[nextKey]; time = P.timings[nextKey];
+    const prev = [...ORDER].reverse().find((k) => k !== "sunrise" && at(k) <= now);
+    prevAt = prev ? at(prev) : new Date(at("isha") - 86400e3);           // avant Fajr : Isha d'hier
+  } else {                                                                // après Isha : Fajr de demain
+    nextAt = new Date(P.next.iso); name = { fr: P.next.label, ar: P.next.label_ar }; time = P.next.time;
+    prevAt = at("isha");
+  }
+  // Recharger au changement de jour ou quand la prochaine prière est passée
+  if ((nextAt <= now || P.date !== todayKey()) && Date.now() - pLoaded > 30000) { loadPrayers(); return; }
+
+  ORDER.forEach((k) => {
+    const li = $(`pl-${k}`); if (!li) return;
+    const past = at(k) <= now;
+    li.classList.toggle("past", past && k !== nextKey);
+    li.classList.toggle("is-next", k === nextKey);
+    li.querySelector(".mark").textContent = k === nextKey ? "◆" : past ? "✓" : "";
+  });
+
+  $("p-name").innerHTML = `${esc(name.fr)}<span class="ar">${esc(name.ar)}</span>`;
+  $("p-time").textContent = time;
+  const left = Math.max(0, Math.round((nextAt - now) / 1000));
+  const h = Math.floor(left / 3600), m = Math.floor(left % 3600 / 60), s = left % 60;
+  const pct = 100 * (now - prevAt) / (nextAt - prevAt);
+  ring($("p-ring"), pct, left < 600 ? "var(--amber)" : "var(--gold)",
+    h ? `<b>${h}:${pad(m)}</b><span>h · min</span>`
+      : ECO ? `<b>${Math.ceil(left / 60)}</b><span>min</span>`          // affichage à la minute
+      : `<b>${m}:${pad(s)}</b><span>min · s</span>`, 6);
+}
+
+/* ================================================================ Calendrier */
+let calKey = "";
+async function loadCalendar() {
+  const key = todayKey();
+  if (key === calKey) return;
+  try {
+    const c = await api("api/calendar");
+    calKey = key;
+    $("c-month").textContent = c.title;
+    $("c-hijri").textContent = c.hijri_title;
+    $("c-days").style.gridTemplateRows = `repeat(${c.weeks.length}, minmax(0, 1fr))`;
+    $("c-days").innerHTML = c.weeks.flat().map((d) => {
+      const kind = d.events[0]?.kind || "";
+      const cls = ["day", kind, d.in_month ? "" : "out", d.today ? "today" : "", d.weekend ? "we" : ""].join(" ");
+      const ev = d.events.map((e) => esc(e.name)).join(" · ");
+      return `<div class="${cls}" title="${ev}"><span class="n">${d.day}</span><span class="h">${d.hijri_day}</span>
+        ${ev ? `<span class="ev">${ev}</span>` : ""}</div>`;
+    }).join("");
+    const fmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });
+    $("c-up").innerHTML = c.upcoming.slice(0, 4).map((u) => `<div class="up ${u.kind}">
+      <div class="nm">${esc(u.name)}</div>
+      <div class="when"><span>${fmt.format(new Date(u.date + "T12:00:00Z"))}</span><b>${u.in_days ? `J-${u.in_days}` : "aujourd'hui"}</b></div></div>`).join("");
+  } catch (e) { $("c-month").innerHTML = `<span class="err">Calendrier indisponible</span>`; }
+}
+
+/* ================================================================ Système */
+const HIST = { cpu: [], temp: [] }, HIST_MAX = ECO ? 20 : 100;   // 5 minutes dans les deux modes (15 s ou 3 s)
+async function loadSystem() {
+  try {
+    const s = await api("api/system");
+    const memPct = 100 * s.mem_used / s.mem_total;
+    ring($("g-cpu"), s.cpu, level(s.cpu, [[60, "var(--gold)"], [85, "var(--amber)"], [101, "var(--red)"]]),
+      `<b>${Math.round(s.cpu)}<i>%</i></b>`);
+    $("g-cpu-d").textContent = `${s.freq_ghz ? nf.format(s.freq_ghz) + " GHz · " : ""}charge ${nf.format(s.load[0])}`;
+    ring($("g-mem"), memPct, level(memPct, [[70, "var(--gold)"], [90, "var(--amber)"], [101, "var(--red)"]]),
+      `<b>${Math.round(memPct)}<i>%</i></b>`);
+    $("g-mem-d").textContent = `${bytes(s.mem_used)} / ${bytes(s.mem_total)}`;
+    if (s.temp != null) {
+      ring($("g-temp"), (s.temp - 30) / 55 * 100, level(s.temp, [[60, "var(--teal)"], [75, "var(--amber)"], [200, "var(--red)"]]),
+        `<b>${Math.round(s.temp)}<i>°C</i></b>`);
+      $("g-temp-d").textContent = s.temp >= 80 ? "⚠ ralentit (80 °C)" : "max conseillé 80 °C";
+    }
+    HIST.cpu.push(s.cpu); HIST.temp.push(s.temp ?? 0);
+    for (const k in HIST) if (HIST[k].length > HIST_MAX) HIST[k].shift();
+    chart($("s-chart"), [{ values: HIST.cpu, max: 100, color: "var(--gold)" }, { values: HIST.temp, max: 90, color: "var(--red)" }]);
+
+    $("s-up").textContent = duration(s.uptime);
+    $("s-rx").textContent = s.net ? bytes(s.net.rx, "o/s") : "–";
+    $("s-tx").textContent = s.net ? bytes(s.net.tx, "o/s") : "–";
+    $("s-disks").innerHTML = s.disks.map((d) => {
+      const pct = 100 * d.used / d.total;
+      return `<div class="disk"><span>${esc(d.label)}</span>
+        <div class="bar"><div style="width:${pct.toFixed(1)}%;background:${level(pct, [[80, "var(--gold)"], [92, "var(--amber)"], [101, "var(--red)"]])}"></div></div>
+        <span class="sub">${bytes(d.used)} / ${bytes(d.total)}</span></div>`;
+    }).join("");
+
+    SYS = s; setState();
+    $("pill-host").innerHTML = `<span class="dot ${s.temp >= 75 ? "warn" : ""}"></span><span><b>${esc(META.hostname)}</b> · ${Math.round(s.cpu)} % · ${s.temp != null ? Math.round(s.temp) + " °C" : ""}</span>`;
+  } catch (e) {
+    $("pill-host").innerHTML = `<span class="dot bad"></span><span>Système injoignable</span>`;
+    SYS = null; setState();
+  }
+}
+
+/* ================================================================ Conteneurs */
+const NAMES = { jellyfin: "Jellyfin", adguardhome: "AdGuard", prieres: "Prières", filebrowser: "FileBrowser",
+  tableau: "Tableau", "socket-proxy": "Proxy Docker", "wg-easy": "VPN" };
+const PORTS = { jellyfin: 8096, adguardhome: 8082, prieres: 8090, filebrowser: 8083, "wg-easy": 51821 };
+
+async function loadContainers() {
+  try {
+    const { items } = await api("api/containers");
+    const running = items.filter((c) => c.state === "running").length;
+    const bad = items.filter((c) => c.state !== "running" || c.health === "unhealthy");
+    ITEMS = items; setState();
+    $("k-sum").textContent = `${running} / ${items.length} en marche`;
+    // 4 colonnes ; les lignes se partagent la hauteur du cadre, quel que soit le nombre de services
+    $("k-tiles").style.gridTemplateRows = `repeat(${Math.max(1, Math.ceil(items.length / 4))}, minmax(0, 1fr))`;
+    $("k-tiles").innerHTML = items.map((c) => {
+      const dot = c.state !== "running" || c.health === "unhealthy" ? "bad" : c.health === "starting" ? "warn" : "";
+      const port = PORTS[c.name];
+      const open = port ? `a href="http://${location.hostname}:${port}" target="_blank" rel="noreferrer"` : "div";
+      const cpu = c.cpu ?? 0;
+      return `<${open} class="tile ${c.state === "running" ? "" : "stopped"}">
+        <div class="tt"><span class="dot ${dot}"></span><span class="nm">${esc(NAMES[c.name] || c.name)}</span><span class="since">${esc(c.since || c.state)}</span></div>
+        <div class="bar"><div style="width:${Math.min(100, cpu).toFixed(1)}%;background:${level(cpu, [[50, "var(--gold)"], [80, "var(--amber)"], [1e9, "var(--red)"]])}"></div></div>
+        <div class="nums"><span>CPU <b>${c.cpu == null ? "–" : nf.format(c.cpu) + " %"}</b></span><span>RAM <b>${bytes(c.mem)}</b></span></div>
+      </${port ? "a" : "div"}>`;
+    }).join("");
+    $("pill-health").innerHTML = bad.length
+      ? `<span class="dot bad"></span><span><b>${bad.length}</b> en panne : ${bad.map((c) => esc(NAMES[c.name] || c.name)).join(", ")}</span>`
+      : `<span class="dot"></span><span><b>Tout fonctionne</b> · ${items.length} services</span>`;
+  } catch (e) {
+    $("k-tiles").innerHTML = `<span class="err">Docker injoignable (${esc(e.message)})</span>`;
+    $("pill-health").innerHTML = `<span class="dot warn"></span><span>État des services inconnu</span>`;
+    ITEMS = null; setState();
+  }
+}
+
+/* ================================================================ VPN */
+function ago(sec) {
+  if (sec == null) return "jamais connecté";
+  if (sec < 3600) return `vu il y a ${Math.max(1, Math.round(sec / 60))} min`;
+  if (sec < 86400) return `vu il y a ${Math.round(sec / 3600)} h`;
+  return `vu il y a ${Math.round(sec / 86400)} j`;
+}
+async function loadVpn() {
+  try {
+    const v = await api("api/vpn");
+    if (v.disabled) {
+      $("v-sum").textContent = "";
+      $("v-body").innerHTML = `<p class="hint">Mets les identifiants de wg-easy dans <code>WG_USER</code> et <code>WG_PASSWORD</code> (<code>.env</code>).</p>`;
+      return;
+    }
+    $("v-sum").textContent = `${v.online} / ${v.clients.length} connecté${v.online > 1 ? "s" : ""}`;
+    $("v-body").innerHTML = v.clients.length ? v.clients.map((c) => `<div class="row ${c.enabled ? "" : "disabled"}">
+        <span class="dot ${c.online ? "" : "off"}"></span><span class="nm">${esc(c.name)}</span>
+        <span class="st">${!c.enabled ? "désactivé" : c.online ? `<b>en ligne</b> · ↓ ${bytes(c.tx)}` : ago(c.seen_ago)}</span></div>`).join("")
+      : `<p class="hint">Aucun profil : crée-en un dans wg-easy (<code>:51821</code>).</p>`;
+  } catch (e) { $("v-body").innerHTML = `<p class="err">VPN : ${esc(e.message)}</p>`; }
+}
+
+/* ================================================================ Météo */
+const WMO = [[0, "☀️", "🌙", "Ciel dégagé"], [1, "🌤️", "🌙", "Peu nuageux"], [2, "⛅", "☁️", "Partiellement nuageux"],
+  [3, "☁️", "☁️", "Couvert"], [48, "🌫️", "🌫️", "Brouillard"], [57, "🌦️", "🌧️", "Bruine"], [67, "🌧️", "🌧️", "Pluie"],
+  [77, "🌨️", "🌨️", "Neige"], [82, "🌦️", "🌧️", "Averses"], [86, "🌨️", "🌨️", "Averses de neige"], [99, "⛈️", "⛈️", "Orage"]];
+const wmo = (code, day = 1) => { const w = WMO.find(([max]) => code <= max) || WMO[3]; return { ico: day ? w[1] : w[2], txt: w[3] }; };
+
+async function loadWeather() {
+  try {
+    const w = await api("api/weather");
+    const c = w.current, now = wmo(c.weather_code, c.is_day);
+    const dayFmt = new Intl.DateTimeFormat("fr-FR", { weekday: "short", timeZone: "UTC" });
+    $("weather").innerHTML = `<div class="now-w"><span class="ico">${now.ico}</span>
+        <div class="t">${Math.round(c.temperature_2m)}°</div>
+        <div class="d">${now.txt}<br>ressenti ${Math.round(c.apparent_temperature)}° · ${c.relative_humidity_2m} %<br>${esc(META.city)} · vent ${Math.round(c.wind_speed_10m)} km/h</div></div>
+      <div class="fc">${w.daily.time.slice(1, 4).map((d, i) => `<div>${dayFmt.format(new Date(d + "T12:00:00Z"))}
+        <span class="ico">${wmo(w.daily.weather_code[i + 1]).ico}</span><b>${Math.round(w.daily.temperature_2m_max[i + 1])}°</b> ${Math.round(w.daily.temperature_2m_min[i + 1])}°</div>`).join("")}</div>`;
+  } catch (e) { $("weather").innerHTML = `<span class="sub">Météo indisponible</span>`; }
+}
+
+/* ================================================================ AdGuard */
+async function loadAdguard() {
+  try {
+    const a = await api("api/adguard");
+    if (a.disabled) {
+      $("a-body").innerHTML = `<p class="hint">Ajoute <code>ADGUARD_USER</code> et <code>ADGUARD_PASSWORD</code> dans <code>.env</code>.</p>`;
+      return;
+    }
+    const pct = a.queries ? 100 * a.blocked / a.queries : 0;
+    $("a-avg").textContent = `${nf.format(a.avg_ms)} ms`;
+    $("a-body").innerHTML = `<div class="big"><b class="gold">${nf.format(a.blocked)}</b>
+        <span class="sub">bloqués · <b>${nf.format(Math.round(pct))} %</b><br>sur ${nf.format(a.queries)} requêtes</span></div>
+      <svg class="spark" id="a-spark" viewBox="0 0 300 100" preserveAspectRatio="none"></svg>`;
+    const max = Math.max(1, ...a.hourly);
+    chart($("a-spark"), [{ values: a.hourly, max, color: "var(--teal)" }, { values: a.hourly_blocked, max, color: "var(--gold)" }]);
+  } catch (e) { $("a-body").innerHTML = `<p class="err">AdGuard : ${esc(e.message)}</p>`; }
+}
+
+/* ================================================================ Jellyfin */
+async function loadJellyfin() {
+  try {
+    const j = await api("api/jellyfin");
+    if (j.disabled) {
+      $("j-body").innerHTML = `<p class="hint">Clé API Jellyfin dans <code>JELLYFIN_API_KEY</code> (<code>.env</code>).</p>`;
+      return;
+    }
+    $("j-sum").textContent = j.playing.length ? `${j.playing.length} en lecture` : "";
+    const list = j.playing.length ? j.playing.slice(0, 2).map((p) => `<div class="it">
+        <span>${esc(p.title)}</span>
+        <span>${p.transcoding ? `<span class="tag" style="color:var(--amber)">transcodage</span>` : `<span class="tag" style="color:var(--green)">direct</span>`}</span>
+        <span class="who">${esc(p.user)} · ${esc(p.device)}${p.paused ? " · en pause" : ""}</span><span></span>
+        <div class="bar"><div style="width:${p.progress ?? 0}%"></div></div></div>`).join("")
+      : `<p class="sub">Aucune lecture en cours</p>`;
+    $("j-body").innerHTML = `<div class="play">${list}</div>
+      <div class="counts"><span><b>${nf.format(j.movies)}</b>films</span><span><b>${nf.format(j.series)}</b>séries</span><span><b>${nf.format(j.episodes)}</b>épisodes</span></div>`;
+  } catch (e) { $("j-body").innerHTML = `<p class="err">Jellyfin : ${esc(e.message)}</p>`; }
+}
+
+/* ================================================================ Logo, mascotte, personnage */
+// shortcut: règles et seuils recopiés d'animation/etat.py (decider, SEUILS, FPS) et de terminal.py (HERO) ;
+// à changer aux trois endroits. L'état « update » (apt) ne se voit pas depuis le conteneur.
+const HERO = { ok: "walk", load: "run", sleep: "idle", warn: "hurt", dead: "die" };
+const FPS = { idle: 5, walk: 9, run: 12, hurt: 8, die: 5, ok: 4, warn: 5, load: 10, dead: 4, sleep: 3 };
+const SPEED = { walk: 2.5, run: 6 };                       // rem par seconde
+const LIBELLE = { ok: "Tout va bien", warn: "Attention", load: "Gros calcul", dead: "Services morts", sleep: "Au repos" };
+let SYS = null, ITEMS, STATE = "ok", SP = null;            // ITEMS : undefined = pas encore lu, null = Docker injoignable
+
+function homelabState() {
+  if (ITEMS === undefined) return "ok";
+  if (ITEMS === null || (ITEMS.length && !ITEMS.some((c) => c.state === "running"))) return "dead";
+  const t = SYS?.temp ?? 0;
+  const full = (SYS?.disks || []).some((d) => d.total && 100 * d.used / d.total >= 95);
+  if (ITEMS.some((c) => c.state !== "running" || c.health === "unhealthy") || t >= 78 || full) return "warn";
+  if (SYS && (SYS.cpu >= 80 || SYS.load[0] / (SYS.cores || 1) >= 1 || t >= 70)) return "load";
+  if (new Date().getHours() < 6 && (SYS?.cpu ?? 100) < 15) return "sleep";
+  return "ok";
+}
+
+function setState() {
+  STATE = homelabState();
+  $("mascot").title = LIBELLE[STATE];
+  if (SP && ECO) drawSprites(0);                           // écran du Pi : une image fixe par état, pas d'animation
+}
+
+function show(img, src) { if (img.getAttribute("src") !== src) img.src = src; }
+
+function drawSprites(t) {
+  const anim = HERO[STATE], n = SP.hero[anim], hero = $("hero");
+  if (anim !== SP.anim) { SP.anim = anim; SP.t0 = t; }
+  let i = Math.floor((t - SP.t0) * FPS[anim]);
+  if (anim === "die") i = ECO ? n - 1 : Math.min(i, n - 1);   // tombe une fois et reste au sol
+  const room = Math.max(0, $("scene").clientWidth - hero.offsetWidth);
+  if (!ECO && SPEED[anim] && SP.last != null) {                  // marche, demi-tour au bord de la scène
+    SP.x += SP.dir * SPEED[anim] * parseFloat(getComputedStyle(document.documentElement).fontSize) * (t - SP.last);
+    if (SP.x < 0 || SP.x > room) { SP.dir = -SP.dir; SP.x = Math.max(0, Math.min(room, SP.x)); }
+  }
+  SP.last = t;
+  show(hero, `sprites/frames/${anim}_${i % n}.png`);
+  hero.style.transform = `translateX(${SP.x.toFixed(1)}px) scaleX(${SP.dir})`;
+  show($("mascot"), `sprites/homelab/${STATE}_${Math.floor(t * FPS[STATE]) % SP.mascot[STATE]}.png`);
+}
+
+async function initSprites() {
+  try {
+    const [h, m] = await Promise.all([api("sprites/frames/anims.json"), api("sprites/homelab/anims.json")]);
+    SP = { hero: h.anims, mascot: m.anims, x: 0, dir: 1, anim: null, t0: 0, last: null };
+  } catch (e) { return; }                                  // dossier animation/ non monté : la page marche sans
+  if (ECO) return drawSprites(0);
+  for (const [dir, anims] of [["frames", SP.hero], ["homelab", SP.mascot]])     // préchargement : pas de clignotement
+    for (const [a, n] of Object.entries(anims)) for (let i = 0; i < n; i++) new Image().src = `sprites/${dir}/${a}_${i}.png`;
+  (function loop() { drawSprites(performance.now() / 1000); setTimeout(loop, 1000 / 12); })();
+}
+
+/* ================================================================ Démarrage */
+(async () => {
+  try { META = await api("api/meta"); } catch (e) { /* on garde le fuseau du navigateur */ }
+  $("s-host").textContent = META.hostname;
+  initSprites();
+  tickClock(); loadPrayers(); loadCalendar(); loadSystem(); loadContainers(); loadVpn(); loadWeather(); loadAdguard(); loadJellyfin();
+  const tick = () => { tickClock(); tickPrayers(); };
+  if (ECO) (function minute() { tick(); setTimeout(minute, 60000 - Date.now() % 60000 + 50); })();   // pile au changement de minute
+  else setInterval(tick, 1000);
+  const every = (fn, ms, ecoMs) => setInterval(fn, ECO ? ecoMs : ms);
+  every(loadSystem, 3000, 15000);
+  every(loadContainers, 5000, 60000);
+  every(loadVpn, 10000, 60000);
+  every(loadJellyfin, 10000, 30000);
+  every(loadAdguard, 30000, 120000);
+  setInterval(loadCalendar, 60000);
+  setInterval(loadPrayers, 10 * 60000);
+  setInterval(loadWeather, 15 * 60000);
+})();
+</script>
+</body>
+</html>

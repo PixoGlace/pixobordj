@@ -1,0 +1,195 @@
+# =====================================================================
+#  PixoBordj Pi — Raspberry Pi 4 (8 Go), une seule stack pour tout
+#    - Jellyfin     : films / séries / musique       http://IP:8096
+#    - AdGuard Home : bloqueur de pubs (DNS)         http://IP:3000 puis :8082
+#    - Prières      : horaires + page plein écran    http://IP:8090
+#    - FileBrowser  : déposer des films depuis un PC http://IP:8083
+#    - Tableau      : tableau de bord 2K            http://IP:3001
+#    - WireGuard    : VPN pour accéder à tout depuis ailleurs (wg-easy :51821)
+#  Réglages : .env (copie de .env.example)
+#  Démarrer / appliquer : docker compose up -d
+# =====================================================================
+name: pixobordj-pi
+
+# Logs limités : la carte SD (ou le SSD) n'aime pas les écritures sans fin
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "5m"
+    max-file: "2"
+
+services:
+
+  # -------------------------------------------------------------------
+  #  ADGUARD HOME — même réglage que sur le serveur Proxmox
+  #  Assistant : http://IP:3000, laisse l'interface admin sur le port 80
+  #  → ensuite http://IP:8082
+  # -------------------------------------------------------------------
+  adguardhome:
+    image: adguard/adguardhome:latest
+    container_name: adguardhome
+    ports:
+      - "53:53/tcp"
+      - "53:53/udp"
+      - "3000:3000/tcp"
+      - "8082:80/tcp"
+    volumes:
+      - ./adguard/work:/opt/adguardhome/work
+      - ./adguard/conf:/opt/adguardhome/conf
+    logging: *logging
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  JELLYFIN — le Pi 4 ne sait pas bien transcoder : lecture directe
+  #  (voir README : formats conseillés H264 / AAC)
+  # -------------------------------------------------------------------
+  jellyfin:
+    image: jellyfin/jellyfin:latest
+    container_name: jellyfin
+    user: "${PUID}:${PGID}"
+    ports:
+      - "8096:8096"                     # interface + applis
+      - "7359:7359/udp"                 # découverte automatique sur le réseau local
+    environment:
+      - TZ=${TZ}
+      - JELLYFIN_PublishedServerUrl=http://${PI_HOST}:8096
+    volumes:
+      - ./jellyfin/config:/config
+      - ./jellyfin/cache:/cache
+      - ${MEDIA_PATH}:/media:ro         # films, series, musique (lecture seule)
+    logging: *logging
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  PRIÈRES — même code que stacks/prieres (rien n'est dupliqué)
+  # -------------------------------------------------------------------
+  prieres:
+    extends:
+      file: ../stacks/prieres/compose.yaml
+      service: prieres
+    logging: *logging
+
+  # -------------------------------------------------------------------
+  #  FILEBROWSER — ajouter / ranger les médias depuis le navigateur
+  #  Mot de passe "admin" : docker logs filebrowser → "randomly generated password"
+  # -------------------------------------------------------------------
+  filebrowser:
+    image: filebrowser/filebrowser:latest
+    container_name: filebrowser
+    user: "${PUID}:${PGID}"
+    ports:
+      - "8083:80"
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ${MEDIA_PATH}:/srv
+      - ./filebrowser/database:/database
+      - ./filebrowser/config:/config
+    logging: *logging
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  TABLEAU DE BORD — http://IP:3001  (app construite ici : ./tableau)
+  #  Prières, calendrier (fériés + fêtes islamiques), matériel du Pi,
+  #  conteneurs, météo, AdGuard et Jellyfin (si clés dans .env)
+  # -------------------------------------------------------------------
+  tableau:
+    build: ./tableau
+    image: pixobordj/tableau:latest
+    container_name: tableau
+    ports:
+      - "3001:8000"
+    environment:
+      - TZ=${TZ}
+      - PRAYER_CITY=${PRAYER_CITY}
+      - PRAYER_LAT=${PRAYER_LAT}
+      - PRAYER_LON=${PRAYER_LON}
+      - HIJRI_OFFSET=${HIJRI_OFFSET:-0}
+      - ADGUARD_USER=${ADGUARD_USER:-}
+      - ADGUARD_PASSWORD=${ADGUARD_PASSWORD:-}
+      - JELLYFIN_API_KEY=${JELLYFIN_API_KEY:-}
+      - WG_USER=${WG_USER:-}
+      - WG_PASSWORD=${WG_PASSWORD:-}
+    volumes:
+      - /proc:/host/proc:ro                 # débit réseau du Pi (lecture seule)
+      - /etc/hostname:/host/hostname:ro     # nom du Pi + remplissage du disque système
+      - ${MEDIA_PATH}:/media:ro             # remplissage du disque des médias
+      - ../animation:/app/animation:ro      # logo, mascotte et personnage de la page
+    extra_hosts:
+      - host.docker.internal:host-gateway   # pour lire wg-easy (sur son propre réseau, port 51821)
+    depends_on:
+      - socket-proxy
+      - prieres
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  WG-EASY — VPN WireGuard (même service que sur la passerelle Proxmox)
+  #  Interface : http://IP:51821 (maison seulement, NE PAS ouvrir sur la box)
+  #  Box : rediriger UNIQUEMENT 51820/UDP vers le Pi. Réglages : voir README.
+  # -------------------------------------------------------------------
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:15
+    container_name: wg-easy
+    # Noyau Raspberry Pi récent (6.18) : plus d'iptables "legacy", seulement nftables.
+    # L'image choisit legacy par défaut → on la bascule sur les commandes -nft, puis démarrage normal.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        for t in iptables ip6tables; do for s in "" -restore -save; do
+          ln -sf /usr/sbin/$${t}-nft$${s} /etc/alternatives/$${t}$${s}
+        done; done
+        exec docker-entrypoint.sh "$$@"
+      - --
+    command: ["/usr/bin/dumb-init", "node", "server/index.mjs"]
+    environment:
+      - INSECURE=true                   # interface en HTTP (OK : réseau local seulement)
+    networks:
+      wg:
+        ipv4_address: 10.42.42.42
+        ipv6_address: fdcc:ad94:bacf:61a3::2a
+    ports:
+      - "51820:51820/udp"               # VPN — à rediriger sur la box
+      - "51821:51821/tcp"               # interface web — NE PAS rediriger sur la box
+    volumes:
+      - ./wireguard:/etc/wireguard      # clés et clients (à sauvegarder !)
+      - /lib/modules:/lib/modules:ro
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv6.conf.all.disable_ipv6=0
+      - net.ipv6.conf.all.forwarding=1
+      - net.ipv6.conf.default.forwarding=1
+    logging: *logging
+    restart: unless-stopped
+
+  # Accès Docker en LECTURE SEULE pour le tableau (liste + stats des conteneurs).
+  # Joignable uniquement depuis les conteneurs de cette stack (aucun port publié).
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: socket-proxy
+    environment:
+      - CONTAINERS=1                        # tout le reste (POST, images, exec…) reste interdit
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    logging: *logging
+    restart: unless-stopped
+
+networks:
+  wg:                                   # réseau dédié du VPN (adresses fixes exigées par wg-easy 15)
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.42.42.0/24
+        - subnet: fdcc:ad94:bacf:61a3::/64
