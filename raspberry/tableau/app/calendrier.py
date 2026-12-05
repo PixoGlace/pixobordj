@@ -1,5 +1,5 @@
 """
-Calendrier du tableau de bord : jours fériés français + fêtes islamiques.
+Calendrier du tableau de bord : jours fériés français (+ fêtes islamiques et hégirien, en option).
 Tout est calculé localement (aucun service extérieur).
 """
 
@@ -79,18 +79,19 @@ def fetes_islamiques(annee: int, decalage: int = 0) -> dict[date, str]:
     return out
 
 
-def evenements(annee: int, decalage: int = 0) -> dict[date, list[dict]]:
+def evenements(annee: int, decalage: int = 0, islam: bool = True) -> dict[date, list[dict]]:
     ev: dict[date, list[dict]] = {}
     for d, nom in jours_feries(annee).items():
         ev.setdefault(d, []).append({"name": nom, "kind": "ferie"})
-    for d, nom in fetes_islamiques(annee, decalage).items():
+    for d, nom in (fetes_islamiques(annee, decalage) if islam else {}).items():
         ev.setdefault(d, []).append({"name": nom, "kind": "islam"})
     return ev
 
 
-def mois(annee: int, num: int, aujourdhui: date, decalage: int = 0) -> dict:
-    """Grille du mois (semaines du lundi au dimanche) + événements à venir."""
-    ev = {**evenements(annee - 1, decalage), **evenements(annee, decalage), **evenements(annee + 1, decalage)}
+def mois(annee: int, num: int, aujourdhui: date, decalage: int = 0, islam: bool = True) -> dict:
+    """Grille du mois (semaines du lundi au dimanche) + événements à venir.
+    islam=False : ni fêtes islamiques ni date hégirienne (hijri_day et hijri_title à None)."""
+    ev = {a: e for y in (annee - 1, annee, annee + 1) for a, e in evenements(y, decalage, islam).items()}
     premier = date(annee, num, 1)
     debut = premier - timedelta(days=premier.weekday())
     semaines = []
@@ -98,21 +99,22 @@ def mois(annee: int, num: int, aujourdhui: date, decalage: int = 0) -> dict:
     while d.month == num or d < premier or d.weekday() != 0:
         if d.weekday() == 0:
             semaines.append([])
-        h = hijri(d, decalage)
         semaines[-1].append({
             "date": d.isoformat(),
             "day": d.day,
             "in_month": d.month == num,
             "today": d == aujourdhui,
             "weekend": d.weekday() >= 5,
-            "hijri_day": h.day,
+            "hijri_day": hijri(d, decalage).day if islam else None,
             "events": ev.get(d, []),
         })
         d += timedelta(days=1)
 
-    h1, h2 = hijri(premier, decalage), hijri(d - timedelta(days=1), decalage)
-    hijri_titre = (f"{MOIS_HIJRI[h1.month - 1]} {h1.year}" if h1.month == h2.month
-                   else f"{MOIS_HIJRI[h1.month - 1]} – {MOIS_HIJRI[h2.month - 1]} {h2.year}")
+    hijri_titre = None
+    if islam:
+        h1, h2 = hijri(premier, decalage), hijri(d - timedelta(days=1), decalage)
+        hijri_titre = (f"{MOIS_HIJRI[h1.month - 1]} {h1.year}" if h1.month == h2.month
+                       else f"{MOIS_HIJRI[h1.month - 1]} – {MOIS_HIJRI[h2.month - 1]} {h2.year}")
 
     a_venir = sorted((j, e) for j, es in ev.items() for e in es if j >= aujourdhui)[:8]
     return {

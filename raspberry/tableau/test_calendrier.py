@@ -41,6 +41,14 @@ def test_grille_mois():
     assert (m["upcoming"][0]["name"], m["upcoming"][0]["in_days"]) == ("Noël", 36)
 
 
+def test_sans_islam():
+    m = mois(2026, 5, date(2026, 5, 1), islam=False)
+    jours = [j for s in m["weeks"] for j in s]
+    assert m["hijri_title"] is None and all(j["hijri_day"] is None for j in jours)
+    assert {e["kind"] for j in jours for e in j["events"]} == {"ferie"}       # pas d'Aïd al-Adha le 27
+    assert all(u["kind"] == "ferie" for u in m["upcoming"])
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

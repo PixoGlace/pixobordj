@@ -288,7 +288,7 @@ def problem(d: dict) -> Text | None:
 # ---------------------------------------------------------------------------
 
 def header(meta: dict, p: dict, w: dict, now: datetime, logo: int = 0) -> list[Layout]:
-    date = p.get("date_text") or now.strftime("%d/%m/%Y")
+    date = p.get("date_text") or f"{JOURS[now.weekday()]} {now.day} {MOIS[now.month - 1]} {now.year}"
     left = Group(Text(meta.get("hostname", "raspberry"), style=GOLD),
                  Text(date[:1].upper() + date[1:], style=f"bold {TEXT}"),
                  Text(p.get("hijri", {}).get("text", ""), style=MUTED))
@@ -566,13 +566,16 @@ def render(d: dict, now: datetime, width: int = 133, height: int = 38, art: tupl
 
     # Gauche : l'anneau des prières aussi grand que possible, la météo prend le reste
     inner_w = width * 4 // 13 - 4
-    radius = max(16, min(36, inner_w - 4))
-    while radius > 16 and body_h - ((radius + 2) // 2 + 8) < 5:
-        radius -= 2
-    prayers_h = (radius + 2) // 2 + 8                     # anneau + vide + 5 prières + bordures
     left = Layout(name="left", ratio=4)
-    left.split_column(Layout(prayers_block(d["prayers"], now, radius), size=prayers_h),
-                      Layout(weather_block(d["weather"], body_h - prayers_h - 2)))
+    if d["prayers"].get("disabled"):                      # prières désactivées : la météo seule
+        left.update(weather_block(d["weather"], body_h - 2))
+    else:
+        radius = max(16, min(36, inner_w - 4))
+        while radius > 16 and body_h - ((radius + 2) // 2 + 8) < 5:
+            radius -= 2
+        prayers_h = (radius + 2) // 2 + 8                 # anneau + vide + 5 prières + bordures
+        left.split_column(Layout(prayers_block(d["prayers"], now, radius), size=prayers_h),
+                          Layout(weather_block(d["weather"], body_h - prayers_h - 2)))
 
     # Milieu : le calendrier à sa taille, le système (et ses courbes) prend le reste
     cal = d.get("calendar", {})

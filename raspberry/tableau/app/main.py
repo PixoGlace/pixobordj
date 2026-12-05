@@ -2,11 +2,11 @@
 Tableau de bord du Raspberry Pi — une page + une petite API JSON.
 
   GET /                 la page (thème de l'écran des prières, pensée pour 2K)
-  GET /api/meta         ville, fuseau, nom du Pi
+  GET /api/meta         ville, fuseau, nom du Pi, sources actives
   GET /api/system       CPU, RAM, température, fréquence, disques, réseau
   GET /api/containers   conteneurs Docker (via le proxy en lecture seule)
-  GET /api/prayers      horaires du jour (relais de l'app prières)
-  GET /api/calendar     mois en cours : jours fériés + fêtes islamiques
+  GET /api/prayers      horaires du jour (relais de l'app prières, si activée)
+  GET /api/calendar     mois en cours : jours fériés (+ hégirien et fêtes islamiques si prières)
   GET /api/weather      météo (Open-Meteo, seul appel vers Internet)
   GET /api/adguard      statistiques AdGuard   (si ADGUARD_USER / ADGUARD_PASSWORD)
   GET /api/jellyfin     lectures en cours       (si JELLYFIN_API_KEY)
@@ -42,6 +42,8 @@ CITY = os.getenv("PRAYER_CITY", "")
 LAT = os.getenv("PRAYER_LAT", "48.8566")
 LON = os.getenv("PRAYER_LON", "2.3522")
 HIJRI_OFFSET = int(os.getenv("HIJRI_OFFSET") or 0)
+# Prières, date hégirienne et fêtes islamiques : seulement avec le profil compose "prieres"
+PRIERES = "prieres" in os.getenv("COMPOSE_PROFILES", "").split(",")
 
 HOST_PROC = Path(os.getenv("HOST_PROC", "/host/proc"))       # /proc de l'hôte (réseau du Pi)
 HOSTNAME_FILE = Path(os.getenv("HOSTNAME_FILE", "/host/hostname"))
@@ -241,12 +243,14 @@ def meta() -> dict:
     except OSError:
         host = "raspberry"
     return {"tz": TZ_NAME, "city": CITY, "hostname": host, "jellyfin": bool(JELLYFIN_API_KEY),
-            "adguard": bool(ADGUARD_USER), "vpn": bool(WG_PASSWORD)}
+            "adguard": bool(ADGUARD_USER), "vpn": bool(WG_PASSWORD), "prieres": PRIERES}
 
 
 @app.get("/api/prayers")
 @safe
 def prayers() -> dict:
+    if not PRIERES:
+        return {"disabled": True}
     return get_json(f"{PRIERES_URL}/api/today")
 
 
@@ -254,7 +258,7 @@ def prayers() -> dict:
 @safe
 def calendar(year: int | None = Query(None, ge=1950, le=2070), month: int | None = Query(None, ge=1, le=12)) -> dict:
     today = datetime.now(TZ).date()
-    return calendrier.mois(year or today.year, month or today.month, today, HIJRI_OFFSET)
+    return calendrier.mois(year or today.year, month or today.month, today, HIJRI_OFFSET, islam=PRIERES)
 
 
 @app.get("/api/weather")

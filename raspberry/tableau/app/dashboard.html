@@ -46,6 +46,9 @@
     gap: 1.1rem;
     padding: 1.2rem 1.5rem 1.4rem;
   }
+  /* Prières désactivées : le calendrier prend la place du cadre */
+  body.no-prieres { grid-template-areas: "top top top" "cal cal sys" "bot bot bot"; }
+  body.no-prieres .pray { display: none; }
   .panel {
     container-type: size;
     background: linear-gradient(180deg, var(--panel-2), var(--panel) 30%);
@@ -396,6 +399,12 @@ async function loadPrayers() {
   pLoaded = Date.now();
   try {
     P = await api("api/prayers");
+    if (P.disabled) {                         // pas de prières : la date vient du navigateur
+      P = null;
+      document.body.classList.add("no-prieres");
+      $("greg").textContent = new Intl.DateTimeFormat("fr-FR", { timeZone: META.tz, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date());
+      return;
+    }
     $("greg").textContent = P.date_text;
     $("hijri").textContent = P.hijri.text;
     $("p-city").textContent = P.city;
@@ -451,13 +460,13 @@ async function loadCalendar() {
     const c = await api("api/calendar");
     calKey = key;
     $("c-month").textContent = c.title;
-    $("c-hijri").textContent = c.hijri_title;
+    $("c-hijri").textContent = c.hijri_title || "";
     $("c-days").style.gridTemplateRows = `repeat(${c.weeks.length}, minmax(0, 1fr))`;
     $("c-days").innerHTML = c.weeks.flat().map((d) => {
       const kind = d.events[0]?.kind || "";
       const cls = ["day", kind, d.in_month ? "" : "out", d.today ? "today" : "", d.weekend ? "we" : ""].join(" ");
       const ev = d.events.map((e) => esc(e.name)).join(" · ");
-      return `<div class="${cls}" title="${ev}"><span class="n">${d.day}</span><span class="h">${d.hijri_day}</span>
+      return `<div class="${cls}" title="${ev}"><span class="n">${d.day}</span><span class="h">${d.hijri_day ?? ""}</span>
         ${ev ? `<span class="ev">${ev}</span>` : ""}</div>`;
     }).join("");
     const fmt = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" });

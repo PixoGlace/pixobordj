@@ -145,6 +145,13 @@ def test_etat_depuis_l_api():
     assert terminal.homelab_state(ok)["etat"] in ("ok", "sleep", "load", "update")
 
 
+def test_sans_prieres():
+    data = dict(DATA, prayers={"disabled": True}, calendar=dict(DATA["calendar"], hijri_title=None))
+    out = screen(data)
+    assert "Prières" not in out and "Joumada" not in out and "Chourouq" not in out
+    assert "Mar. 1 déc. 2026" in out and "Bruine" in out        # date sans l'app prières, météo à gauche
+
+
 def test_big():
     assert terminal.big("1") == ["▀█ ", " █ ", "▀▀▀"]
     assert len(terminal.big("15:44")[0]) == 4 * 3 + 1 + 4      # 4 chiffres, 1 deux-points, 4 espaces
@@ -170,6 +177,7 @@ if __name__ == "__main__":
     test_sources_en_panne()
     test_sprites_dans_les_zones_reservees()
     test_etat_depuis_l_api()
+    test_sans_prieres()
     test_big()
     test_countdown_et_resample()
     test_size()

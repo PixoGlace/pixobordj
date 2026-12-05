@@ -21,9 +21,9 @@ services:
       - "8090:8000"
     environment:
       - TZ=${TZ}
-      - PRAYER_CITY=${PRAYER_CITY}
-      - PRAYER_LAT=${PRAYER_LAT}
-      - PRAYER_LON=${PRAYER_LON}
+      - PRAYER_CITY=${PRAYER_CITY:-}
+      - PRAYER_LAT=${PRAYER_LAT:-}
+      - PRAYER_LON=${PRAYER_LON:-}
       - PRAYER_METHOD=${PRAYER_METHOD}
       - PRAYER_FAJR_ANGLE=${PRAYER_FAJR_ANGLE:-}
       - PRAYER_ISHA_ANGLE=${PRAYER_ISHA_ANGLE:-}
