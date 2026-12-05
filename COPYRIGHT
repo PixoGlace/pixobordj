@@ -1,0 +1,24 @@
+Copyright (C) 2026 PixoGlace
+
+PixoBordj is licensed under the GNU General Public License v3.0.
+See LICENSE for the full license text.
+
+Unless otherwise noted, the scripts, Docker Compose files, configuration
+examples, dashboard and prayer-times applications, animations and the guides
+(README files and the docs/ website) in this repository are copyrighted by
+PixoGlace.
+
+The names PixoGlace and PixoBordj, the PixoBordj logo (a pixel-art bordj) and the
+related visual identity are trademarks or identifiers of PixoGlace. They are
+not licensed under GPL-3.0. See TRADEMARKS.md for the trademark policy.
+
+PixoBordj does not include or redistribute third-party software. The guides
+and Compose files only reference container images and programs published by
+their own authors (Jellyfin, AdGuard Home, WireGuard / wg-easy, Caddy,
+CrowdSec, Proxmox VE, Vaultwarden, AFFiNE, Invidious, Kopia, Dockge, Homepage,
+FileBrowser and others). Each remains under its own license, and its name is
+the trademark of its owner. PixoBordj is not affiliated with, endorsed by or
+sponsored by any of them.
+
+Python dependencies (FastAPI, Uvicorn, hijridate, tzdata, Pillow) are installed
+from their official sources and remain under their own licenses.
