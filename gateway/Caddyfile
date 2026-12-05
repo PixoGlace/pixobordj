@@ -1,0 +1,88 @@
+# =====================================================================
+#  CADDY — reverse proxy de la passerelle (VM 100, 192.168.1.20)
+#  Fichier à copier dans /etc/caddy/Caddyfile  puis : sudo systemctl reload caddy
+#
+#  Caddy obtient et renouvelle les certificats HTTPS tout seul (Let's Encrypt).
+#  Conditions : ports 80 et 443 de la box redirigés vers 192.168.1.20,
+#  et chaque nom ci-dessous doit pointer vers ton IP publique (voir README).
+#
+#  ⚠ Remplace partout "mondomaine.fr" par ton domaine
+#    et l'e-mail par le tien (sert uniquement aux alertes Let's Encrypt).
+# =====================================================================
+
+{
+	email ton-email@example.com
+}
+
+# ---------------------------------------------------------------------
+#  Blocs réutilisables
+# ---------------------------------------------------------------------
+
+# En-têtes de sécurité + journal JSON lu par CrowdSec (détection d'attaques)
+(securite) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+	log {
+		output file /var/log/caddy/access.log
+		format json
+	}
+}
+
+# Réservé à la maison et au VPN : tout le reste reçoit "403 Interdit"
+#   192.168.1.0/24 → réseau de la maison
+#   10.8.0.0/24    → clients WireGuard (réseau par défaut de wg-easy)
+#   10.42.42.0/24  → conteneur wg-easy (le trafic VPN arrive avec cette adresse)
+(prive) {
+	@externe not remote_ip 192.168.1.0/24 10.8.0.0/24 10.42.42.0/24
+	respond @externe "Accès réservé" 403
+}
+
+# ---------------------------------------------------------------------
+#  PUBLIC — accessible depuis Internet (famille)
+# ---------------------------------------------------------------------
+
+# Jellyfin → LXC 101
+films.mondomaine.fr {
+	import securite
+	reverse_proxy 192.168.1.21:8096
+}
+
+# ---------------------------------------------------------------------
+#  PRIVÉ — maison + WireGuard uniquement (HTTPS valide, mais 403 depuis Internet)
+# ---------------------------------------------------------------------
+
+# Vaultwarden → VM 102 (exige HTTPS)
+vault.mondomaine.fr {
+	import securite
+	import prive
+	reverse_proxy 192.168.1.30:8081
+}
+
+# ---------------------------------------------------------------------
+#  OPTIONNEL — partage de fichiers public (FileBrowser)
+#  Seuls les liens de partage sont publics ; la page de connexion
+#  et le reste de FileBrowser restent réservés à la maison / au VPN.
+#  Décommente pour activer, puis : sudo systemctl reload caddy
+# ---------------------------------------------------------------------
+# partage.mondomaine.fr {
+# 	import securite
+# 	@public path /share/* /api/public/* /static/*
+# 	handle @public {
+# 		reverse_proxy 192.168.1.30:8083
+# 	}
+# 	handle {
+# 		import prive
+# 		reverse_proxy 192.168.1.30:8083
+# 	}
+# }
+
+# Exemple pour ajouter un autre service privé (décommente et adapte) :
+# notes.mondomaine.fr {
+# 	import securite
+# 	import prive
+# 	reverse_proxy 192.168.1.30:3010
+# }

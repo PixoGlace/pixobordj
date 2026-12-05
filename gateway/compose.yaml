@@ -1,0 +1,75 @@
+# =====================================================================
+#  PASSERELLE — services Docker de la VM 100 (192.168.1.20)
+#    - wg-easy       : VPN WireGuard + interface web avec QR codes
+#    - ddns-updater  : met à jour ton IP publique chez DuckDNS
+#  (Caddy et CrowdSec sont installés directement sur la VM, pas en Docker,
+#   pour que le pare-feu CrowdSec bloque bien les attaques.)
+#
+#  Lancement :  cd /opt/gateway && docker compose up -d
+# =====================================================================
+name: gateway
+
+services:
+
+  # -------------------------------------------------------------------
+  #  WG-EASY — http://192.168.1.20:51821 (réseau de la maison uniquement)
+  #  1er lancement : assistant de configuration
+  #    → Host : vpn.mondomaine.fr (ou pixobordj.duckdns.org)   Port : 51820
+  #  Puis Réglages / Admin > Config :
+  #    → DNS : 192.168.1.30            (AdGuard → pubs bloquées en voyage)
+  #    → Allowed IPs : 192.168.1.0/24  (seul le trafic vers la maison passe
+  #                                     par le VPN ; mets 0.0.0.0/0 pour tout)
+  #  Nouveau client → QR code → appli WireGuard sur l'iPhone → scanner.
+  # -------------------------------------------------------------------
+  wg-easy:
+    image: ghcr.io/wg-easy/wg-easy:15
+    container_name: wg-easy
+    environment:
+      - INSECURE=true                   # interface en HTTP (OK : réseau local seulement)
+    networks:
+      wg:
+        ipv4_address: 10.42.42.42
+        ipv6_address: fdcc:ad94:bacf:61a3::2a
+    ports:
+      - "51820:51820/udp"               # VPN — à rediriger sur la box
+      - "51821:51821/tcp"               # interface web — NE PAS rediriger sur la box
+    volumes:
+      - ./wireguard:/etc/wireguard      # clés et clients (à sauvegarder !)
+      - /lib/modules:/lib/modules:ro
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    sysctls:
+      - net.ipv4.ip_forward=1
+      - net.ipv4.conf.all.src_valid_mark=1
+      - net.ipv6.conf.all.disable_ipv6=0
+      - net.ipv6.conf.all.forwarding=1
+      - net.ipv6.conf.default.forwarding=1
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  DDNS-UPDATER — http://192.168.1.20:8000
+  #  Ton IP publique peut changer : ce service prévient DuckDNS
+  #  à chaque changement. Config : ./ddns/config.json (voir README)
+  # -------------------------------------------------------------------
+  ddns-updater:
+    image: qmcgaw/ddns-updater:latest
+    container_name: ddns-updater
+    environment:
+      - TZ=Europe/Paris
+      - PERIOD=5m                       # vérifie l'IP toutes les 5 minutes
+    ports:
+      - "8000:8000/tcp"                 # interface web — NE PAS rediriger sur la box
+    volumes:
+      - ./ddns:/updater/data
+    restart: unless-stopped
+
+networks:
+  wg:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.42.42.0/24
+        - subnet: fdcc:ad94:bacf:61a3::/64

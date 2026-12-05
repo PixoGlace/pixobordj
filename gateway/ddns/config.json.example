@@ -1,0 +1,10 @@
+{
+  "settings": [
+    {
+      "provider": "duckdns",
+      "domain": "pixobordj.duckdns.org",
+      "token": "colle-ici-ton-token-duckdns",
+      "ip_version": "ipv4"
+    }
+  ]
+}

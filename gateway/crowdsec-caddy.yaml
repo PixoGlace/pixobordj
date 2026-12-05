@@ -1,0 +1,6 @@
+# CrowdSec — lecture des journaux de Caddy
+# Copié par install-gateway.sh dans /etc/crowdsec/acquis.d/caddy.yaml
+filenames:
+  - /var/log/caddy/access.log
+labels:
+  type: caddy
