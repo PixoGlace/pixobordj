@@ -1,0 +1,14 @@
+{
+ "size": [
+  192,
+  192
+ ],
+ "anims": {
+  "ok": 4,
+  "warn": 4,
+  "load": 4,
+  "dead": 4,
+  "sleep": 4,
+  "update": 6
+ }
+}

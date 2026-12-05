@@ -1,0 +1,239 @@
+# =====================================================================
+#  HOMEPAGE — services et tableau de bord
+#  Deux onglets (voir settings.yaml) :
+#    "Tableau" → métriques, prières, stockage (affiché sur l'écran)
+#    "Applications"    → liens vers tous tes services
+#
+#  Variables (global.env, préfixe HOMEPAGE_VAR_) :
+#    HOST = VM docker · JELLYFIN = LXC Jellyfin · PVE = hôte Proxmox
+#    DOMAIN = ton domaine · *_KEY / *_PASSWORD = identifiants des widgets
+# =====================================================================
+
+# ---------------------------------------------------------------------
+#  ONGLET "TABLEAU DE BORD"
+# ---------------------------------------------------------------------
+
+- Prières:
+    - Prochaine prière:
+        icon: mdi-mosque
+        href: http://{{HOMEPAGE_VAR_HOST}}:8090
+        widget:
+          type: customapi
+          url: http://{{HOMEPAGE_VAR_HOST}}:8090/api/today
+          refreshInterval: 30000
+          mappings:
+            - label: Prière
+              field: { next: label }
+            - label: Heure
+              field: { next: time }
+            - label: Dans
+              field: { next: in_text }
+    - Matin:
+        icon: mdi-weather-sunset-up
+        widget:
+          type: customapi
+          url: http://{{HOMEPAGE_VAR_HOST}}:8090/api/today
+          refreshInterval: 300000
+          mappings:
+            - label: Fajr
+              field: { timings: fajr }
+            - label: Chourouq
+              field: { timings: sunrise }
+            - label: Dhuhr
+              field: { timings: dhuhr }
+    - Après-midi et soir:
+        icon: mdi-weather-sunset-down
+        widget:
+          type: customapi
+          url: http://{{HOMEPAGE_VAR_HOST}}:8090/api/today
+          refreshInterval: 300000
+          mappings:
+            - label: Asr
+              field: { timings: asr }
+            - label: Maghrib
+              field: { timings: maghrib }
+            - label: Isha
+              field: { timings: isha }
+
+# Matériel de l'hôte Proxmox (Glances installé sur l'hôte)
+- Serveur:
+    - Processeur:
+        widget:
+          type: glances
+          url: http://{{HOMEPAGE_VAR_PVE}}:61208
+          version: 4
+          metric: cpu
+    - Mémoire:
+        widget:
+          type: glances
+          url: http://{{HOMEPAGE_VAR_PVE}}:61208
+          version: 4
+          metric: memory
+    - Température CPU:
+        widget:
+          type: glances
+          url: http://{{HOMEPAGE_VAR_PVE}}:61208
+          version: 4
+          metric: sensor:Package id 0
+    - Réseau:
+        widget:
+          type: glances
+          url: http://{{HOMEPAGE_VAR_PVE}}:61208
+          version: 4
+          metric: network:vmbr0
+
+- Stockage:
+    - Disque système:
+        widget:
+          type: glances
+          url: http://{{HOMEPAGE_VAR_PVE}}:61208
+          version: 4
+          metric: fs:/
+          chart: false
+    - Données (films, drive):
+        widget:
+          type: glances
+          url: http://{{HOMEPAGE_VAR_PVE}}:61208
+          version: 4
+          metric: fs:/mnt/data
+          chart: false
+    - Sauvegardes Kopia:
+        widget:
+          type: glances
+          url: http://{{HOMEPAGE_VAR_PVE}}:61208
+          version: 4
+          metric: fs:/mnt/backup
+          chart: false
+
+- Machines:
+    - Proxmox:
+        icon: proxmox.png
+        href: https://{{HOMEPAGE_VAR_PVE}}:8006
+        widget:
+          type: proxmox
+          url: https://{{HOMEPAGE_VAR_PVE}}:8006
+          username: "{{HOMEPAGE_VAR_PVE_TOKEN_ID}}"
+          password: "{{HOMEPAGE_VAR_PVE_TOKEN_SECRET}}"
+          node: "{{HOMEPAGE_VAR_PVE_NODE}}"
+    - Passerelle:
+        icon: caddy.png
+        description: VM 100 · Caddy, WireGuard
+        ping: "{{HOMEPAGE_VAR_GATEWAY}}"
+    - Jellyfin (LXC):
+        icon: jellyfin.png
+        description: LXC 101
+        siteMonitor: http://{{HOMEPAGE_VAR_JELLYFIN}}:8096
+    - Docker:
+        icon: docker.png
+        description: VM 102 · tes stacks
+        ping: "{{HOMEPAGE_VAR_HOST}}"
+
+- Activité:
+    - Jellyfin:
+        icon: jellyfin.png
+        href: https://films.{{HOMEPAGE_VAR_DOMAIN}}
+        widget:
+          type: jellyfin
+          url: http://{{HOMEPAGE_VAR_JELLYFIN}}:8096
+          key: "{{HOMEPAGE_VAR_JELLYFIN_KEY}}"
+          enableBlocks: true
+          enableNowPlaying: true      # qui regarde quoi en ce moment
+    - AdGuard Home:
+        icon: adguard-home.png
+        href: http://{{HOMEPAGE_VAR_HOST}}:8082
+        widget:
+          type: adguard
+          url: http://{{HOMEPAGE_VAR_HOST}}:8082
+          username: "{{HOMEPAGE_VAR_ADGUARD_USER}}"
+          password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
+    - Kopia:
+        icon: kopia.png
+        href: http://{{HOMEPAGE_VAR_HOST}}:51515
+        widget:
+          type: kopia
+          url: http://{{HOMEPAGE_VAR_HOST}}:51515
+          username: "{{HOMEPAGE_VAR_KOPIA_USER}}"
+          password: "{{HOMEPAGE_VAR_KOPIA_PASSWORD}}"
+
+# ---------------------------------------------------------------------
+#  ONGLET "APPLICATIONS"
+# ---------------------------------------------------------------------
+
+- Médias:
+    - Jellyfin:
+        href: https://films.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Films & séries
+        icon: jellyfin.png
+        siteMonitor: http://{{HOMEPAGE_VAR_JELLYFIN}}:8096
+    - Invidious:
+        href: http://{{HOMEPAGE_VAR_HOST}}:3002
+        description: YouTube sans pub
+        icon: invidious.png
+        server: local
+        container: invidious
+    - Pinchflat:
+        href: http://{{HOMEPAGE_VAR_HOST}}:8945
+        description: Téléchargement de playlists
+        icon: pinchflat.png
+        server: local
+        container: pinchflat
+    - Prières:
+        href: http://{{HOMEPAGE_VAR_HOST}}:8090
+        description: Horaires plein écran
+        icon: mdi-mosque
+        server: local
+        container: prieres
+
+- Fichiers & notes:
+    - FileBrowser:
+        href: http://{{HOMEPAGE_VAR_HOST}}:8083
+        description: Drive
+        icon: filebrowser.png
+        server: local
+        container: filebrowser
+    - AFFiNE:
+        href: http://{{HOMEPAGE_VAR_HOST}}:3010
+        description: Notes & wiki
+        icon: affine.png
+        server: local
+        container: affine
+
+- Sécurité:
+    - Vaultwarden:
+        href: https://vault.{{HOMEPAGE_VAR_DOMAIN}}
+        description: Mots de passe
+        icon: vaultwarden.png
+        server: local
+        container: vaultwarden
+    - AdGuard Home:
+        href: http://{{HOMEPAGE_VAR_HOST}}:8082
+        description: Bloqueur de pubs
+        icon: adguard-home.png
+        server: local
+        container: adguardhome
+    - WireGuard:
+        href: http://{{HOMEPAGE_VAR_GATEWAY}}:51821
+        description: Accès VPN (QR codes)
+        icon: wireguard.png
+
+- Administration:
+    - Proxmox:
+        href: https://{{HOMEPAGE_VAR_PVE}}:8006
+        description: Hyperviseur
+        icon: proxmox.png
+    - Glances:
+        href: http://{{HOMEPAGE_VAR_PVE}}:61208
+        description: Détail du matériel
+        icon: glances.png
+    - Dockge:
+        href: http://{{HOMEPAGE_VAR_HOST}}:5001
+        description: Gestion des stacks
+        icon: dockge.png
+        server: local
+        container: dockge
+    - Kopia:
+        href: http://{{HOMEPAGE_VAR_HOST}}:51515
+        description: Sauvegardes
+        icon: kopia.png
+        server: local
+        container: kopia

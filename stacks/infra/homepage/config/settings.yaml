@@ -1,0 +1,55 @@
+# =====================================================================
+#  HOMEPAGE — réglages généraux et disposition
+#  Écran du serveur : http://IP:3001/#tableau
+# =====================================================================
+title: PixoBordj
+favicon: /images/pixobordj-icon.svg
+language: fr
+theme: dark
+color: stone            # gris chaud, assorti au thème du bordj (custom.css)
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
+fullWidth: true
+useEqualHeights: true
+target: _self
+quicklaunch:
+  hideInternetSearch: true
+
+layout:
+  # --- Onglet "Tableau de bord" (écran) ---
+  Prières:
+    tab: Tableau
+    icon: mdi-mosque
+    style: row
+    columns: 3
+  Serveur:
+    tab: Tableau
+    icon: mdi-server
+    style: row
+    columns: 4
+  Stockage:
+    tab: Tableau
+    icon: mdi-harddisk
+    style: row
+    columns: 3
+  Machines:
+    tab: Tableau
+    icon: mdi-monitor-multiple
+    style: row
+    columns: 4
+  Activité:
+    tab: Tableau
+    icon: mdi-chart-line
+    style: row
+    columns: 3
+
+  # --- Onglet "Applications" ---
+  Médias:
+    tab: Applications
+  Fichiers & notes:
+    tab: Applications
+  Sécurité:
+    tab: Applications
+  Administration:
+    tab: Applications

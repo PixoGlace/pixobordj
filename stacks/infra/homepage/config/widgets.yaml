@@ -1,0 +1,35 @@
+# =====================================================================
+#  HOMEPAGE — bandeau du haut (visible sur tous les onglets)
+# =====================================================================
+
+# Logo PixoBordj (agrandi en largeur par custom.css)
+- logo:
+    icon: /images/pixobordj.svg
+
+# Date et heure en français
+- datetime:
+    text_size: xl
+    locale: fr
+    format:
+      dateStyle: full
+      timeStyle: short
+
+# Résumé de l'hôte Proxmox (Glances)
+- glances:
+    url: http://{{HOMEPAGE_VAR_PVE}}:61208
+    version: 4
+    cpu: true
+    mem: true
+    cputemp: true
+    cpuSensorLabel: Package id
+    uptime: true
+    expanded: true
+
+# Météo (Open-Meteo : gratuit, sans compte) — mêmes coordonnées que les prières
+- openmeteo:
+    label: "{{HOMEPAGE_VAR_CITY}}"
+    latitude: "{{HOMEPAGE_VAR_LAT}}"
+    longitude: "{{HOMEPAGE_VAR_LON}}"
+    timezone: Europe/Paris
+    units: metric
+    cache: 15

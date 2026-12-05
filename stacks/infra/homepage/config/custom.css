@@ -1,0 +1,273 @@
+/* =====================================================================
+   HOMEPAGE — thème PixoBordj (verre dépoli sur nuit du désert)
+   Couleurs tirées du logo : pierre ocre du bordj et ses cinq arches (rouge,
+   jaune, vert d'eau, bleu, violet), sur un fond brun nuit. Mêmes valeurs que le
+   tableau du Pi (raspberry/tableau). Cartes en verre dépoli (flou, reflets, bords
+   lumineux). Pensé pour l'écran 14" du serveur (1536×864 effectif à 125 %).
+   Fichier chargé automatiquement par Homepage (config/custom.css).
+   ===================================================================== */
+
+:root {
+  /* Palette du fond : nuit du désert + couleurs des arches du logo */
+  --lg-base: #140d0a;
+  --lg-sand: #f4b765;
+  --lg-red: #c24535;
+  --lg-yellow: #f8a124;
+  --lg-teal: #649b92;
+  --lg-blue: #4f86b1;
+  --lg-purple: #8d5593;
+
+  /* Verre */
+  --glass-bg: linear-gradient(135deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.09) 100%);
+  --glass-border: rgba(255, 255, 255, 0.24);
+  --glass-blur: blur(22px) saturate(180%);
+  --glass-radius: 22px;
+  --glass-shadow: 0 10px 34px rgba(20, 8, 4, 0.40), inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+
+  /* Texte */
+  --txt: #f6ebdc;
+  --txt-soft: rgba(246, 235, 220, 0.70);
+  --gold: #f4b765;
+}
+
+/* ---------------------------------------------------------------------
+   Fond : dégradé "mesh" aux couleurs des arches, fixe (aucune animation → peu de GPU)
+   --------------------------------------------------------------------- */
+html {
+  background-color: var(--lg-base) !important;
+}
+body,
+#page_wrapper {
+  background-color: transparent !important;
+}
+html {
+  background-image:
+    radial-gradient(42% 55% at 8% 12%, rgba(244, 183, 101, 0.55) 0%, transparent 70%),
+    radial-gradient(38% 50% at 92% 8%, rgba(194, 69, 53, 0.55) 0%, transparent 70%),
+    radial-gradient(45% 55% at 85% 88%, rgba(141, 85, 147, 0.55) 0%, transparent 70%),
+    radial-gradient(40% 45% at 12% 92%, rgba(100, 155, 146, 0.50) 0%, transparent 70%),
+    radial-gradient(30% 35% at 52% 50%, rgba(79, 134, 177, 0.30) 0%, transparent 70%) !important;
+  background-attachment: fixed !important;
+  min-height: 100%;
+}
+body {
+  color: var(--txt);
+}
+#page_wrapper,
+#inner_wrapper,
+#__next {
+  background: transparent !important;
+}
+
+/* ---------------------------------------------------------------------
+   Cartes en verre
+   --------------------------------------------------------------------- */
+.service-card,
+#myTab,
+#information-widgets {
+  position: relative;
+  isolation: isolate;          /* le reflet reste derrière le contenu */
+  background: var(--glass-bg) !important;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--glass-radius) !important;
+  box-shadow: var(--glass-shadow) !important;
+}
+
+/* Reflet spéculaire en haut de chaque carte (effet "liquide") */
+.service-card::before,
+#information-widgets::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 60% at 20% -10%, rgba(255, 255, 255, 0.35) 0%, transparent 45%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, transparent 35%);
+  pointer-events: none;
+  z-index: -1;
+}
+.service-card {
+  margin-bottom: 8px !important;
+  color: var(--txt) !important;
+}
+.service-card:hover {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.09)) !important;
+}
+
+/* Petites cases de valeurs à l'intérieur des cartes */
+.service-block {
+  background: rgba(255, 255, 255, 0.09) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 14px !important;
+  padding: 3px 4px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.service-block-value {
+  font-size: 1.08rem !important;
+  font-weight: 500 !important;
+  color: var(--txt) !important;
+  font-variant-numeric: tabular-nums;
+}
+.service-block-label {
+  font-size: 0.62rem !important;
+  letter-spacing: 0.08em;
+  color: var(--txt-soft) !important;
+}
+
+/* Titres et descriptions des cartes */
+.service-title-text {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+.service-description {
+  color: var(--txt-soft) !important;
+}
+
+/* ---------------------------------------------------------------------
+   Titres de groupes : compacts (gain de place sur 14")
+   --------------------------------------------------------------------- */
+.services-group {
+  padding-top: 0 !important;
+}
+.service-group-name {
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: rgba(246, 235, 220, 0.85) !important;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.35);
+}
+.service-group-icon {
+  width: 1.2rem !important;
+  height: 1.2rem !important;
+  opacity: 0.85;
+}
+.services-list {
+  margin-top: 0.2rem !important;
+}
+.services-group button {
+  min-height: 0 !important;
+}
+#layout-groups {
+  margin: 0 0.9rem !important;
+}
+
+/* ---------------------------------------------------------------------
+   Bandeau du haut (ressources + date) et onglets
+   --------------------------------------------------------------------- */
+#information-widgets {
+  margin: 0.7rem 1.1rem 0.5rem !important;
+  padding: 0.35rem 1.2rem;
+}
+/* Logo : le widget « logo » de Homepage est carré (48 px) ; on lui rend sa largeur, pixels nets */
+#information-widgets :has(> img[src*="pixobordj"]) {
+  width: auto !important;
+  height: auto !important;
+}
+#information-widgets img[src*="pixobordj"] {
+  width: auto !important;
+  height: 3.6rem !important;
+  max-width: none !important;
+  image-rendering: pixelated;
+}
+.information-widget-datetime span {
+  font-size: 1.6rem !important;
+  font-weight: 300;
+  color: var(--txt) !important;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.25);
+}
+#tabs {
+  margin: 0 1.1rem 0.2rem !important;
+}
+#myTab {
+  padding: 3px;
+}
+#myTab button {
+  border-radius: 16px !important;
+  margin: 2px !important;
+  padding: 0.05rem 0 !important;
+  color: var(--txt-soft);
+  font-size: 0.8rem;
+}
+#myTab button[aria-selected="true"],
+#myTab button.bg-theme-300\/20 {
+  background: rgba(244, 183, 101, 0.24) !important;
+  color: var(--txt);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+/* ---------------------------------------------------------------------
+   Prières : carte "Prochaine prière" mise en avant (lueur dorée)
+   --------------------------------------------------------------------- */
+#layout-groups > .services-group:first-child li.service:first-child .service-card {
+  border-color: rgba(244, 183, 101, 0.65);
+  box-shadow: var(--glass-shadow), 0 0 28px rgba(244, 183, 101, 0.30) !important;
+}
+#layout-groups > .services-group:first-child li.service:first-child .service-block-value {
+  color: var(--gold) !important;
+  font-size: 1.35rem !important;
+}
+
+/* ---------------------------------------------------------------------
+   Graphiques (Serveur) : une couleur d'arche par carte
+   --------------------------------------------------------------------- */
+.service-container.chart .recharts-area-curve {
+  stroke-width: 2px;
+}
+li.service:nth-child(1) .recharts-area-area { fill: rgba(244, 183, 101, 0.30) !important; }
+li.service:nth-child(1) .recharts-area-curve { stroke: #f4b765 !important; }
+li.service:nth-child(2) .recharts-area-area { fill: rgba(224, 96, 76, 0.30) !important; }
+li.service:nth-child(2) .recharts-area-curve { stroke: #e0604c !important; }
+li.service:nth-child(3) .recharts-area-area { fill: rgba(116, 179, 168, 0.30) !important; }
+li.service:nth-child(3) .recharts-area-curve { stroke: #74b3a8 !important; }
+li.service:nth-child(4) .recharts-area-area { fill: rgba(167, 113, 173, 0.32) !important; }
+li.service:nth-child(4) .recharts-area-curve { stroke: #b688bb !important; }
+
+/* Barres de progression (stockage, ressources) */
+.service-card .bg-theme-200\/50,
+.service-card [class*="bg-theme-800"] {
+  border-radius: 999px;
+}
+
+/* Pastilles d'état (en ligne / hors ligne) */
+.service-site-monitor span,
+.service-ping span {
+  box-shadow: 0 0 10px currentColor;
+}
+
+/* Pied de page masqué (gain de place ; la page se met à jour toute seule) */
+#footer {
+  display: none !important;
+}
+
+/* ---------------------------------------------------------------------
+   Mascotte et personnage (custom.js) : entre les widgets de gauche et de droite
+   --------------------------------------------------------------------- */
+#pb-scene {
+  flex: 1 1 10rem;
+  align-self: stretch;
+  position: relative;
+  min-height: 4.4rem;
+  pointer-events: none;
+}
+#pb-hero {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4.2rem;
+}
+#pb-mascot {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 3.6rem;
+  image-rendering: pixelated;
+}
+#pb-scene img:not([src]) {
+  display: none;
+}

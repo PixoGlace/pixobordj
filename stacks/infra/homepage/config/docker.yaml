@@ -1,0 +1,4 @@
+# État des conteneurs de cette VM (pastille verte/rouge sur chaque service)
+# Utilisé par les services qui ont "server: local" dans services.yaml
+local:
+  socket: /var/run/docker.sock
