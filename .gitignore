@@ -1,0 +1,38 @@
+# --- Secrets : seuls les fichiers *.example sont publiés ---
+.env
+*.env
+!*.env.example
+gateway/ddns/*
+!gateway/ddns/config.json.example
+gateway/wireguard/
+
+# --- Données créées par les conteneurs (volumes ./xxx des compose.yaml) ---
+stacks/*/data/
+stacks/*/config/
+stacks/*/cache/
+stacks/*/logs/
+stacks/*/database/
+stacks/*/storage/
+stacks/*/postgres/
+stacks/infra/adguard/
+stacks/infra/homepage/config/logs/
+stacks/youtube/companion-cache/
+stacks/youtube/pinchflat/
+raspberry/adguard/
+raspberry/jellyfin/
+raspberry/filebrowser/
+raspberry/wireguard/
+
+# --- Python (stack prieres) ---
+__pycache__/
+*.pyc
+.venv/
+
+# --- Divers ---
+graphify-out/
+*.zip
+*.log
+.DS_Store
+.vscode/
+.idea/
+.claude/
