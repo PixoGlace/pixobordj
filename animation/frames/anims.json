@@ -1,0 +1,16 @@
+{
+ "size": [
+  267,
+  201
+ ],
+ "anims": {
+  "idle": 5,
+  "walk": 5,
+  "run": 5,
+  "jump": 3,
+  "attack": 5,
+  "hurt": 3,
+  "slide": 4,
+  "die": 3
+ }
+}
