@@ -1,0 +1,594 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="PixoBordj sur un PC avec Proxmox : passerelle HTTPS, Jellyfin avec Quick Sync, services Docker, VPN, pare-feu et sauvegardes. Le guide pas à pas.">
+    <meta name="theme-color" content="#f7f7f5" id="theme-color">
+    <script>
+        (() => {
+            let stored = null;
+            try { stored = localStorage.getItem("pixoglace-theme"); } catch (e) {}
+            const theme = stored === "light" || stored === "dark"
+                ? stored
+                : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="PixoGlace">
+    <meta property="og:title" content="PixoBordj — Le home lab sur un vrai serveur Proxmox">
+    <meta property="og:description" content="Proxmox, passerelle, Jellyfin, Docker, VPN et sauvegardes. Le guide complet.">
+    <meta property="og:image" content="static/assets/tableau.webp">
+    <link rel="icon" type="image/svg+xml" href="static/assets/pixobordj-icon.svg">
+    <link rel="stylesheet" href="static/style.css">
+    <title>PixoBordj Proxmox — Guide d'installation</title>
+</head>
+<body data-guide="proxmox">
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<div class="reading-bar" aria-hidden="true"><span></span></div>
+
+<aside class="open-banner" aria-label="Information">
+    <p>Un projet PixoGlace, libre et auto-hébergé.</p>
+    <a href="https://github.com/PixoGlace" rel="me noopener">Voir le code source <span aria-hidden="true">↗</span></a>
+</aside>
+
+<header class="site-header">
+    <a class="brand" href="./" aria-label="PixoBordj, choisir un guide">
+        <img class="brand-logo" src="static/assets/pixobordj.svg" alt="" width="86" height="40">
+        <span>PixoBordj</span><small>Guide</small>
+    </a>
+    <nav aria-label="Navigation principale">
+        <a href="#apercu">Vue d'ensemble</a>
+        <a href="#materiel">Étapes</a>
+        <a href="#depannage">Dépannage</a>
+        <a href="raspberry.html">Guide Raspberry Pi</a>
+    </nav>
+    <div class="header-actions">
+        <button class="theme-toggle" type="button" aria-label="Activer le thème sombre" aria-pressed="false">
+            <span class="theme-toggle-icon" aria-hidden="true">☾</span>
+        </button>
+        <a class="header-button" href="#materiel">Commencer</a>
+        <a class="header-button kofi-button" href="https://ko-fi.com/pixoglace" target="_blank" rel="noopener noreferrer">Ko-fi <span aria-hidden="true">☕</span></a>
+    </div>
+</header>
+
+<main id="contenu">
+
+<!-- ================= TÊTE DU GUIDE ================= -->
+<section class="doc-hero" id="accueil" aria-labelledby="hero-title">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a href="https://pixoglace.github.io/">PixoGlace</a><span aria-hidden="true">/</span>
+        <a href="./">PixoBordj</a><span aria-hidden="true">/</span>
+        <span aria-current="page">PC + Proxmox</span>
+    </nav>
+    <div class="doc-hero-grid">
+        <div>
+            <p class="kicker">Guide pas à pas · PC + Proxmox VE</p>
+            <h1 id="hero-title">Monter son home lab <em>sur un vrai serveur.</em></h1>
+            <p class="lead">Un PC de bureau découpé en plusieurs serveurs isolés : une passerelle qui seule parle à Internet,
+                Jellyfin avec accélération graphique pour toute la famille, et une machine Docker pour tous tes services.
+                Avec pare-feu et sauvegardes automatiques.</p>
+            <ul class="meta">
+                <li><b aria-hidden="true">⏱</b>Un week-end</li>
+                <li><b aria-hidden="true">◎</b>Niveau intermédiaire</li>
+                <li><b aria-hidden="true">☰</b>13 étapes</li>
+                <li><b aria-hidden="true">↻</b>Mis à jour en novembre 2026</li>
+            </ul>
+            <div class="hero-actions">
+                <a class="pill-button pill-primary" href="#materiel">Commencer l'étape 1 <span aria-hidden="true">→</span></a>
+                <a class="text-link" href="#apercu">Voir ce qu'on va construire <span aria-hidden="true">↓</span></a>
+            </div>
+        </div>
+        <aside class="prereq" aria-labelledby="prereq-title">
+            <h2 id="prereq-title">Avant de commencer</h2>
+            <ul>
+                <li>Un PC Intel avec graphique intégré (6ᵉ génération ou plus)</li>
+                <li>16 Go de RAM et deux disques (ex. 500 Go + 1 To)</li>
+                <li>Une clé USB de 8 Go et un câble Ethernet</li>
+                <li>Une box avec une vraie IPv4 publique (pas de CGNAT)</li>
+                <li>Un nom de domaine (≈ 10 €/an), pour l'accès de la famille</li>
+            </ul>
+            <p>Tu débutes ? Le <a href="raspberry.html" style="border-bottom:1px solid currentColor">guide Raspberry Pi</a> est plus court et tout ce qu'on y apprend sert ici.</p>
+        </aside>
+    </div>
+</section>
+
+<!-- ================= GUIDE ================= -->
+<section id="guide" aria-label="Le guide">
+    <div class="guide">
+        <nav class="toc" aria-label="Sommaire du guide">
+            <p class="toc-title">Sommaire</p>
+            <div class="toc-progress"><span id="progress-text">0 / 13 étapes terminées</span><div class="bar"><span id="progress-bar"></span></div></div>
+            <ol>
+                <li><a href="#apercu">Vue d'ensemble</a></li>
+                <li><a href="#materiel">Matériel et connexion</a></li>
+                <li><a href="#domaine">Nom de domaine</a></li>
+                <li><a href="#ports">Ports de la box</a></li>
+                <li><a href="#installer">Installer Proxmox</a></li>
+                <li><a href="#disques">Disques et sauvegardes</a></li>
+                <li><a href="#passerelle">VM 100 · passerelle</a></li>
+                <li><a href="#jellyfin">LXC 101 · Jellyfin</a></li>
+                <li><a href="#docker">VM 102 · docker</a></li>
+                <li><a href="#services-docker">Services Docker</a></li>
+                <li><a href="#parefeu">Pare-feu</a></li>
+                <li><a href="#ecran">Écran du serveur</a></li>
+                <li><a href="#partage">Partage public</a></li>
+                <li><a href="#quotidien">Au quotidien</a></li>
+                <li><a href="#depannage">Dépannage</a></li>
+            </ol>
+        </nav>
+
+        <div class="chapters">
+
+<!-- 00 -->
+<article class="chapter" id="apercu" data-intro>
+    <span class="chapter-num">00</span>
+    <div class="chapter-head"><small>Pour commencer</small><h2>Ce que tu vas construire</h2></div>
+    <p>Proxmox transforme le PC en hébergeur de machines virtuelles. Chacune a un rôle précis, et le pare-feu décide qui peut parler à qui.</p>
+    <div class="arch-panel">
+        <ul class="principles">
+            <li><b aria-hidden="true">1</b><div><strong>Une seule porte d'entrée</strong><span>Seule la passerelle reçoit Internet : HTTPS automatique (Caddy) et bannissement des attaquants (CrowdSec).</span></div></li>
+            <li><b aria-hidden="true">2</b><div><strong>Jellyfin isolé</strong><span>Public pour la famille, mais enfermé : même piraté, il ne peut rien joindre dans la maison.</span></div></li>
+            <li><b aria-hidden="true">3</b><div><strong>Privé par défaut</strong><span>Tout le reste n'est accessible que depuis la maison ou par le VPN.</span></div></li>
+            <li><b aria-hidden="true">4</b><div><strong>Sauvegardes croisées</strong><span>Chaque disque garde la sauvegarde de l'autre : une panne ne fait pas tout perdre.</span></div></li>
+        </ul>
+        <div class="arch" role="img" aria-label="Schéma : Internet, la box qui redirige 80, 443 et 51820 vers la passerelle, puis Proxmox avec la VM passerelle, le LXC Jellyfin et la VM docker">
+            <div class="arch-node"><small>Internet</small><strong>Famille, téléphone en 4G</strong></div>
+            <span class="arch-link">80 · 443 · 51820/UDP</span>
+            <div class="arch-node"><small>Box · 192.168.1.1</small><strong>Redirige tout vers la passerelle</strong></div>
+            <span class="arch-link">Proxmox · 192.168.1.10</span>
+            <div class="arch-node arch-pi">
+                <small>VM 100 · 192.168.1.20 · 1 Go</small><strong>Passerelle</strong>
+                <div class="chips"><span>caddy</span><span>crowdsec</span><span class="chip-open">wg-easy</span><span>ddns</span></div>
+            </div>
+            <div class="arch-node">
+                <small>LXC 101 · 192.168.1.21 · 3 Go · iGPU</small><strong>Jellyfin</strong>
+            </div>
+            <div class="arch-node">
+                <small>VM 102 · 192.168.1.30 · 9 Go · DAC USB</small><strong>Docker</strong>
+                <div class="chips"><span>adguard</span><span>homepage</span><span>vaultwarden</span><span>affine</span><span>invidious</span><span>airplay</span><span>kopia</span><span>prieres</span></div>
+            </div>
+        </div>
+    </div>
+    <h3>Les services</h3>
+    <ul class="services">
+        <li><i class="bg-blue" aria-hidden="true">▶</i><div><strong>Jellyfin <code>films.mondomaine.fr</code></strong><span>Films et séries, transcodage Intel Quick Sync, accessible à la famille.</span></div></li>
+        <li><i class="bg-mint" aria-hidden="true">⛨</i><div><strong>AdGuard Home <code>:8082</code></strong><span>Pubs et pisteurs bloqués, à la maison et en VPN.</span></div></li>
+        <li><i class="bg-yellow" aria-hidden="true">⌁</i><div><strong>WireGuard <code>:51821</code></strong><span>VPN : tout ton réseau, où que tu sois.</span></div></li>
+        <li><i class="bg-lilac" aria-hidden="true">✱</i><div><strong>Vaultwarden <code>vault.mondomaine.fr</code></strong><span>Gestionnaire de mots de passe, maison et VPN seulement.</span></div></li>
+        <li><i class="bg-peach" aria-hidden="true">☾</i><div><strong>Homepage + Prières <code>:3001</code></strong><span>Tableau de bord sur l'écran du serveur, horaires de prière.</span></div></li>
+        <li><i class="bg-blue" aria-hidden="true">♫</i><div><strong>Invidious + AirPlay <code>:3002</code></strong><span>YouTube sans pub et musique de l'iPhone sur les enceintes.</span></div></li>
+        <li><i class="bg-mint" aria-hidden="true">✎</i><div><strong>AFFiNE <code>:3010</code></strong><span>Notes, documents et tableaux blancs.</span></div></li>
+        <li><i class="bg-lilac" aria-hidden="true">⛁</i><div><strong>Kopia + FileBrowser <code>:51515</code></strong><span>Sauvegardes chiffrées, fichiers et liens de partage.</span></div></li>
+    </ul>
+    <h3>Qui accède à quoi</h3>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Qui</th><th>Comment</th><th>Accès</th></tr></thead>
+        <tbody>
+            <tr><td>Famille</td><td>Appli Jellyfin → <code>https://films.mondomaine.fr</code></td><td>Jellyfin uniquement</td></tr>
+            <tr><td>Toi en voyage</td><td>Appli WireGuard (QR code)</td><td>Tout, comme à la maison</td></tr>
+            <tr><td>Toi à la maison</td><td>Réseau local</td><td>Tout</td></tr>
+        </tbody>
+    </table></div>
+    <h3>Adresses du guide</h3>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Élément</th><th>Valeur utilisée ici</th></tr></thead>
+        <tbody>
+            <tr><td>Box</td><td><code>192.168.1.1</code></td></tr>
+            <tr><td>Proxmox</td><td><code>192.168.1.10</code> (interface <code>:8006</code>)</td></tr>
+            <tr><td>Passerelle (VM 100)</td><td><code>192.168.1.20</code></td></tr>
+            <tr><td>Jellyfin (LXC 101)</td><td><code>192.168.1.21</code></td></tr>
+            <tr><td>Docker (VM 102)</td><td><code>192.168.1.30</code></td></tr>
+            <tr><td>Domaine / DuckDNS</td><td><code>mondomaine.fr</code> · <code>pixobordj.duckdns.org</code></td></tr>
+        </tbody>
+    </table></div>
+    <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Bbox</span>La Bbox est en <code>192.168.1.254</code> : utilise cette adresse
+        comme passerelle partout, et remplace aussi <code>192.168.1.1</code> dans <code>proxmox/firewall/101.fw</code>. Réserve toutes les IP ci-dessus dans la box.</p></div></div>
+</article>
+
+<!-- 01 -->
+<article class="chapter" id="materiel">
+    <span class="chapter-num">01</span>
+    <div class="chapter-head"><small>Étape 1</small><h2>Matériel et connexion</h2></div>
+    <p>Configuration de référence : Intel i5-7500, 16 Go de RAM, un disque de 500 Go et un de 1 To.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Élément</th><th>Rôle</th></tr></thead>
+        <tbody>
+            <tr><td>Processeur Intel avec iGPU</td><td>Virtualisation + transcodage Quick Sync pour Jellyfin.</td></tr>
+            <tr><td>16 Go de RAM</td><td>1 Go passerelle, 3 Go Jellyfin, 9 Go docker, le reste pour Proxmox.</td></tr>
+            <tr><td>Disque 1 · 500 Go</td><td>Proxmox, disques des VM, sauvegardes Kopia.</td></tr>
+            <tr><td>Disque 2 · 1 To</td><td>Médias, drive, sauvegardes Proxmox.</td></tr>
+            <tr><td>Câble Ethernet, clé USB 8 Go</td><td>Réseau fiable, installation de Proxmox.</td></tr>
+        </tbody>
+    </table></div>
+    <h3>Vérifier le CGNAT</h3>
+    <p>Sans IP publique à toi, rien ne sera accessible depuis Internet.</p>
+    <ol>
+        <li>Dans l'interface de la box, note l'<strong>IP WAN</strong>.</li>
+        <li>Sur un appareil de la maison, ouvre <code>https://ifconfig.me</code>.</li>
+        <li><strong>Même IP</strong> : c'est bon. IP différente, ou IP WAN en <code>100.64.x.x</code> : CGNAT, demande une IPv4 publique (« full stack ») à ton opérateur.</li>
+    </ol>
+</article>
+
+<!-- 02 -->
+<article class="chapter" id="domaine">
+    <span class="chapter-num">02</span>
+    <div class="chapter-head"><small>Étape 2</small><h2>Nom de domaine</h2></div>
+    <p>La famille accède à Jellyfin par une adresse HTTPS. Il faut donc un nom qui suive ton IP publique.</p>
+    <ol>
+        <li>Crée un compte sur <strong>duckdns.org</strong> → sous-domaine <code>pixobordj</code> → note le <strong>token</strong>.</li>
+        <li>Achète un domaine (≈ 10 €/an, chez OVH, Gandi, Cloudflare…).</li>
+        <li>Dans sa zone DNS, crée des enregistrements <strong>CNAME</strong> : <code>films</code>, <code>vault</code> et <code>vpn</code> → <code>pixobordj.duckdns.org.</code>
+            (et <code>partage</code> si tu actives le partage public).</li>
+    </ol>
+    <p>DuckDNS suit ton IP (mise à jour par la passerelle) ; ton domaine pointe vers DuckDNS. Sans domaine, <code>pixobordj.duckdns.org</code> seul suffit pour Jellyfin.</p>
+    <div class="note note-info"><b aria-hidden="true">i</b><div><p><span class="note-label">Sans aucun service extérieur ?</span>Comme sur la version Raspberry Pi : ne lance pas <code>ddns-updater</code>,
+        mets l'IP WAN de la box comme <em>Host</em> dans wg-easy et accède à tout par le VPN. La famille n'a alors plus d'adresse publique pour Jellyfin.</p></div></div>
+</article>
+
+<!-- 03 -->
+<article class="chapter" id="ports">
+    <span class="chapter-num">03</span>
+    <div class="chapter-head"><small>Étape 3</small><h2>Ports de la box</h2></div>
+    <p>Toutes les redirections vont vers la passerelle, <code>192.168.1.20</code>.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Port</th><th>Protocole</th><th>Rôle</th></tr></thead>
+        <tbody>
+            <tr><td>80</td><td>TCP</td><td>Certificats HTTPS + redirection</td></tr>
+            <tr><td>443</td><td>TCP (+ UDP si possible)</td><td>HTTPS (Jellyfin…)</td></tr>
+            <tr><td>51820</td><td>UDP</td><td>WireGuard</td></tr>
+        </tbody>
+    </table></div>
+    <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Attention</span><strong>Rien d'autre.</strong> Désactive l'UPnP de la box si possible.</p></div></div>
+</article>
+
+<!-- 04 -->
+<article class="chapter" id="installer">
+    <span class="chapter-num">04</span>
+    <div class="chapter-head"><small>Étape 4</small><h2>Installer Proxmox</h2></div>
+    <p>Proxmox VE remplace le système du PC : on l'administre ensuite depuis un navigateur.</p>
+    <ol>
+        <li>Télécharge l'ISO <strong>Proxmox VE</strong> sur proxmox.com, puis crée la clé USB avec <strong>Balena Etcher</strong> ou <strong>Rufus</strong>.</li>
+        <li>Dans le BIOS, active <strong>VT-x / VT-d</strong> (virtualisation), puis démarre sur la clé.</li>
+        <li>Installe sur le <strong>disque de 500 Go</strong> (partitions par défaut). IP fixe <code>192.168.1.10/24</code>, passerelle et DNS = l'IP de la box.</li>
+        <li>Depuis un PC : <code>https://192.168.1.10:8006</code>, utilisateur <code>root</code>. L'alerte de certificat est normale.</li>
+        <li><span class="ui">Nœud → Updates → Repositories</span> : désactive <strong>enterprise</strong> et <strong>ceph enterprise</strong>, ajoute <strong>No-Subscription</strong>.
+            Puis <span class="ui">Updates → Refresh → Upgrade</span>.</li>
+    </ol>
+    <div class="note note-tip"><b aria-hidden="true">✦</b><div><p><span class="note-label">Astuce</span>Le message « No valid subscription » à chaque connexion est normal avec les dépôts gratuits.</p></div></div>
+</article>
+
+<!-- 05 -->
+<article class="chapter" id="disques">
+    <span class="chapter-num">05</span>
+    <div class="chapter-head"><small>Étape 5</small><h2>Disques et sauvegardes</h2></div>
+    <p>Le disque de 1 To garde les données, un volume du disque de 500 Go garde les sauvegardes Kopia. Tout se tape dans <span class="ui">Nœud → Shell</span>.</p>
+    <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Attention</span><strong>La première commande efface le disque.</strong> Vérifie la lettre avec <code>lsblk</code> : surtout pas celui de Proxmox.</p></div></div>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Hôte Proxmox — disque de 1 To</div>
+<pre>lsblk                                   <span class="c"># repère le disque de 1 To, ex. /dev/sdb</span>
+sgdisk -Z /dev/sdb &amp;&amp; sgdisk -n1:0:0 /dev/sdb &amp;&amp; mkfs.ext4 -L data /dev/sdb1
+mkdir -p /mnt/data
+echo 'LABEL=data /mnt/data ext4 defaults,nofail 0 2' &gt;&gt; /etc/fstab
+mount -a</pre></div>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Hôte Proxmox — volume Kopia (150 Go max, occupé à la demande)</div>
+<pre>lvcreate -V 150G -T pve/data -n kopia
+mkfs.ext4 -L backup /dev/pve/kopia
+mkdir -p /mnt/backup
+echo 'LABEL=backup /mnt/backup ext4 defaults,nofail 0 2' &gt;&gt; /etc/fstab
+mount -a
+lvs pve     <span class="c"># colonne Data% de "data" : doit rester sous 90 %</span></pre></div>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Hôte Proxmox — dossiers et droits</div>
+<pre>mkdir -p /mnt/data/media/{films,series,musique} /mnt/data/drive /mnt/data/backup-pve /mnt/backup/kopia
+chown -R 1000:1000 /mnt/data/media /mnt/data/drive /mnt/backup/kopia   <span class="c"># utilisateur de la VM docker</span>
+chmod -R a+rX /mnt/data/media                      <span class="c"># lisible par le LXC Jellyfin</span>
+chmod 700 /mnt/data/backup-pve                     <span class="c"># sauvegardes Proxmox : hôte seulement</span></pre></div>
+    <h3>Partager les dossiers avec la VM docker</h3>
+    <p><span class="ui">Datacenter → Directory Mappings → Add</span>, trois fois : <code>media</code> → <code>/mnt/data/media</code>,
+        <code>drive</code> → <code>/mnt/data/drive</code>, <code>backup</code> → <code>/mnt/backup</code>.
+        On ne partage pas <code>/mnt/data</code> en entier : la VM docker ne doit pas voir les sauvegardes Proxmox.</p>
+    <h3>Sauvegardes Proxmox</h3>
+    <ol>
+        <li><span class="ui">Datacenter → Storage → Add → Directory</span> : ID <code>backup-pve</code>, dossier <code>/mnt/data/backup-pve</code>, contenu <strong>VZDump backup file</strong>.</li>
+        <li><span class="ui">Datacenter → Backup → Add</span> : toutes les VM/LXC, <strong>chaque dimanche à 2 h</strong>, mode <strong>Snapshot</strong>, compression <strong>ZSTD</strong>, <em>Keep Last</em> <strong>2</strong>.</li>
+    </ol>
+    <p>Les films et le drive ne sont pas inclus (ils sont hors des disques des VM) : 20 à 40 Go environ.</p>
+</article>
+
+<!-- 06 -->
+<article class="chapter" id="passerelle">
+    <span class="chapter-num">06</span>
+    <div class="chapter-head"><small>Étape 6</small><h2>VM 100 · passerelle</h2></div>
+    <p>La seule machine exposée à Internet : Caddy (HTTPS), CrowdSec (bannit les attaquants), WireGuard et DDNS.</p>
+    <ol>
+        <li><span class="ui">local → ISO Images → Download from URL</span> : ISO <strong>Debian 13 (netinst)</strong>.</li>
+        <li><span class="ui">Create VM</span> : ID <strong>100</strong>, nom <code>gateway</code>, disque <strong>16 Go</strong>, <strong>1 cœur</strong>, <strong>1024 Mo</strong>,
+            réseau <code>vmbr0</code> avec <strong>Firewall coché</strong>. Options → <em>Start at boot</em> : oui, ordre <strong>1</strong>.</li>
+        <li>Installe Debian : IP fixe <code>192.168.1.20</code>, pas de bureau, seulement <strong>serveur SSH</strong> et <strong>utilitaires usuels</strong>.</li>
+    </ol>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC (racine du projet) puis VM 100</div>
+<pre>scp -r gateway toi@192.168.1.20:
+ssh toi@192.168.1.20
+su -                                   <span class="c"># Debian : passe root (ou installe sudo)</span>
+cd /home/toi/gateway
+nano Caddyfile                         <span class="c"># remplace mondomaine.fr et l'e-mail</span>
+chmod +x install-gateway.sh &amp;&amp; ./install-gateway.sh
+nano /opt/gateway/ddns/config.json     <span class="c"># domaine + token DuckDNS</span>
+cd /opt/gateway &amp;&amp; docker compose restart ddns-updater</pre></div>
+    <h3>Configurer WireGuard</h3>
+    <ol>
+        <li><code>http://192.168.1.20:51821</code> → assistant : <span class="ui">Host</span> <code>vpn.mondomaine.fr</code>, <span class="ui">Port</span> <code>51820</code>.</li>
+        <li><span class="ui">Admin → Config</span> : <strong>DNS</strong> <code>192.168.1.30</code> (AdGuard), <strong>Allowed IPs</strong> <code>192.168.1.0/24</code>.</li>
+        <li><span class="ui">New client</span> → QR code → appli <strong>WireGuard</strong> → scanner.</li>
+        <li>Test : coupe le Wi-Fi, active le VPN en 4G, ouvre <code>http://192.168.1.30:3001</code>.</li>
+    </ol>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>VM 100 — vérifier CrowdSec</div>
+<pre>cscli metrics            <span class="c"># lignes "caddy" lues</span>
+cscli decisions list     <span class="c"># IP bannies</span></pre></div>
+</article>
+
+<!-- 07 -->
+<article class="chapter" id="jellyfin">
+    <span class="chapter-num">07</span>
+    <div class="chapter-head"><small>Étape 7</small><h2>LXC 101 · Jellyfin</h2></div>
+    <p>Un conteneur léger et isolé, avec accès au processeur graphique pour convertir les vidéos à la volée.</p>
+    <ol>
+        <li><span class="ui">local → CT Templates → Templates</span> → <strong>debian-13-standard</strong>.</li>
+        <li><span class="ui">Create CT</span> : ID <strong>101</strong>, nom <code>jellyfin</code>, <strong>Unprivileged</strong> coché, disque <strong>16 Go</strong>, <strong>2 cœurs</strong>, <strong>3072 Mo</strong>,
+            réseau <code>vmbr0</code>, IP <code>192.168.1.21/24</code>, passerelle = la box, <strong>Firewall coché</strong>. Ordre de démarrage <strong>2</strong>.</li>
+    </ol>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Hôte Proxmox — médias en lecture seule</div>
+<pre>pct set 101 -mp0 /mnt/data/media,mp=/media,ro=1</pre></div>
+    <h3>Donner le GPU au LXC</h3>
+    <p>Démarre le LXC, <code>pct enter 101</code>, puis <code>getent group render</code> (ex. <code>993</code>).
+        Ensuite <span class="ui">LXC 101 → Resources → Add → Device Passthrough</span> : chemin <code>/dev/dri/renderD128</code>,
+        <strong>GID in CT</strong> = ce numéro. Redémarre le LXC.</p>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Hôte Proxmox (projet copié dessus)</div>
+<pre>pct push 101 jellyfin-lxc/install-jellyfin.sh /root/install-jellyfin.sh
+pct enter 101
+bash /root/install-jellyfin.sh</pre></div>
+    <h3>Réglages de Jellyfin</h3>
+    <ol>
+        <li><code>http://192.168.1.21:8096</code> → assistant → <strong>un compte par personne</strong>, mot de passe solide. Médiathèques <code>/media/films</code>, <code>/media/series</code>, <code>/media/musique</code>.</li>
+        <li><span class="ui">Réseau → Proxys connus</span> : <code>192.168.1.20</code> (vraies IP derrière Caddy).</li>
+        <li><span class="ui">Réseau → URL publique</span> : <code>https://films.mondomaine.fr</code>.</li>
+        <li><span class="ui">Lecture → Transcodage</span> : <strong>Intel QuickSync (QSV)</strong>, cocher H264, HEVC, HEVC 10bit, VP9 (pas AV1).</li>
+        <li>Par utilisateur → <span class="ui">Verrouillage après X tentatives</span> : 5.</li>
+    </ol>
+    <div class="note"><b aria-hidden="true">▶</b><div><p><span class="note-label">Famille</span>Appli Jellyfin (iPhone, Android, Samsung, LG, Apple TV…) → serveur <code>https://films.mondomaine.fr</code> → leur identifiant.
+        Pour ranger les séries, vois l'astuce du <a href="raspberry.html#jellyfin">guide Raspberry Pi</a>.</p></div></div>
+</article>
+
+<!-- 08 -->
+<article class="chapter" id="docker">
+    <span class="chapter-num">08</span>
+    <div class="chapter-head"><small>Étape 8</small><h2>VM 102 · docker</h2></div>
+    <p>La machine qui héberge tous les autres services, avec accès aux disques de l'hôte et au DAC des enceintes.</p>
+    <ol>
+        <li>ISO <strong>Ubuntu Server 24.04 LTS</strong>.</li>
+        <li><span class="ui">Create VM</span> : ID <strong>102</strong>, nom <code>docker</code>, disque <strong>64 Go</strong> (<code>local-lvm</code>), <strong>4 cœurs</strong> (type <code>host</code>),
+            <strong>9216 Mo</strong> (Ballooning min. 4096), réseau <code>vmbr0</code>, <strong>Firewall coché</strong>. Ordre <strong>3</strong>.</li>
+        <li>Installe Ubuntu : IP fixe <code>192.168.1.30</code>, coche <strong>OpenSSH</strong>.</li>
+        <li><span class="ui">VM 102 → Hardware → Add → Virtiofs</span> : <code>media</code>, puis <code>drive</code>, puis <code>backup</code>. Redémarre la VM.</li>
+    </ol>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>VM 102</div>
+<pre>sudo mkdir -p /srv/media /srv/drive /mnt/backup
+echo 'media  /srv/media  virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab
+echo 'drive  /srv/drive  virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab
+echo 'backup /mnt/backup virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab
+sudo mount -a &amp;&amp; ls /srv/media /mnt/backup   <span class="c"># → films musique series · kopia</span></pre></div>
+    <p><strong>DAC USB des enceintes</strong> : branche-le, puis <span class="ui">VM 102 → Hardware → Add → USB Device → Use USB Vendor/Device ID</span> → choisis le DAC.</p>
+</article>
+
+<!-- 09 -->
+<article class="chapter" id="services-docker">
+    <span class="chapter-num">09</span>
+    <div class="chapter-head"><small>Étape 9</small><h2>Services Docker</h2></div>
+    <p>Chaque service est une « stack » dans <code>/opt/stacks</code>. Un seul fichier <code>global.env</code> contient toutes les variables, et <code>pixobordj.sh</code> les gère toutes.</p>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>VM 102</div>
+<pre>curl -fsSL https://get.docker.com | sudo sh &amp;&amp; sudo usermod -aG docker $USER   <span class="c"># puis reconnecte-toi</span>
+<span class="c"># libérer le port 53 pour AdGuard</span>
+sudo sed -i 's/#\?DNSStubListener=.*/DNSStubListener=no/' /etc/systemd/resolved.conf
+sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
+sudo systemctl restart systemd-resolved
+<span class="c"># installer les stacks (copie le contenu de stacks/ dans /opt/stacks)</span>
+sudo mkdir -p /opt/stacks &amp;&amp; sudo chown $USER: /opt/stacks
+cd /opt/stacks &amp;&amp; chmod +x pixobordj.sh
+cp global.env.example global.env &amp;&amp; nano global.env   <span class="c"># remplis tout</span>
+./pixobordj.sh setup &amp;&amp; ./pixobordj.sh up &amp;&amp; ./pixobordj.sh ps</pre></div>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Service</th><th>Adresse</th></tr></thead>
+        <tbody>
+            <tr><td>Homepage</td><td><code>http://192.168.1.30:3001</code></td></tr>
+            <tr><td>AdGuard Home</td><td><code>:3000</code> (assistant) puis <code>:8082</code></td></tr>
+            <tr><td>Dockge</td><td><code>:5001</code> — gérer les stacks depuis le navigateur</td></tr>
+            <tr><td>FileBrowser · AFFiNE</td><td><code>:8083</code> · <code>:3010</code></td></tr>
+            <tr><td>Invidious · Pinchflat</td><td><code>:3002</code> · <code>:8945</code></td></tr>
+            <tr><td>Kopia · Prières</td><td><code>:51515</code> · <code>:8090</code></td></tr>
+            <tr><td>Vaultwarden</td><td><code>https://vault.mondomaine.fr</code></td></tr>
+            <tr><td>AirPlay</td><td>« Salon » dans le Centre de contrôle de l'iPhone</td></tr>
+        </tbody>
+    </table></div>
+    <h3>À faire une fois</h3>
+    <ul>
+        <li><strong>AdGuard</strong> : <span class="ui">Filtres → Réécritures DNS</span> <code>*.mondomaine.fr</code> → <code>192.168.1.20</code>. DNS <code>192.168.1.30</code> dans le DHCP de la box si elle le permet,
+            sinon appareil par appareil (voir le <a href="raspberry.html#adguard">chapitre AdGuard du guide Pi</a> et ses pièges IPv6 / DNS sécurisé).</li>
+        <li><strong>Vaultwarden</strong> : crée les comptes, puis <code>VAULTWARDEN_SIGNUPS=false</code> et <code>./pixobordj.sh up vaultwarden</code>.</li>
+        <li><strong>Musique</strong> : <code>aplay -l</code> → <code>AUDIO_DEVICE=hw:1</code> → <code>./pixobordj.sh up audio</code>. YouTube sans pub : appli <strong>Yattee</strong> → instance <code>http://192.168.1.30:3002</code>.</li>
+        <li><strong>Prières</strong> : section Prières de <code>global.env</code> ; pour coller à ta mosquée, mêmes réglages que le <a href="raspberry.html#prieres">guide Pi</a>.</li>
+    </ul>
+    <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Attention</span>Note <code>KOPIA_REPO_PASSWORD</code> dans Vaultwarden <strong>et</strong> sur papier : sans lui, les sauvegardes sont illisibles.</p></div></div>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Au quotidien</th><th>Commande (dans /opt/stacks)</th></tr></thead>
+        <tbody>
+            <tr><td>Tout démarrer / une stack</td><td><code>./pixobordj.sh up</code> · <code>./pixobordj.sh up youtube</code></td></tr>
+            <tr><td>Mettre à jour</td><td><code>./pixobordj.sh update</code> (ou <code>update &lt;stack&gt;</code>)</td></tr>
+            <tr><td>Logs · arrêter</td><td><code>./pixobordj.sh logs affine</code> · <code>./pixobordj.sh down affine</code></td></tr>
+            <tr><td>Ajouter un service</td><td><code>/opt/stacks/&lt;nom&gt;/compose.yaml</code>, variables dans <code>global.env</code>, puis <code>./pixobordj.sh setup &amp;&amp; ./pixobordj.sh up &lt;nom&gt;</code></td></tr>
+        </tbody>
+    </table></div>
+</article>
+
+<!-- 10 -->
+<article class="chapter" id="parefeu">
+    <span class="chapter-num">10</span>
+    <div class="chapter-head"><small>Étape 10</small><h2>Pare-feu</h2></div>
+    <p>Les règles décident qui parle à qui. Elles restent visibles et modifiables dans l'interface (VM → Firewall).</p>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC (racine du projet)</div>
+<pre>scp proxmox/firewall/*.fw root@192.168.1.10:/etc/pve/firewall/</pre></div>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Fichier</th><th>Effet</th></tr></thead>
+        <tbody>
+            <tr><td><code>cluster.fw</code></td><td>Active le pare-feu (l'hôte Proxmox reste accessible).</td></tr>
+            <tr><td><code>100.fw</code></td><td>Passerelle : 80/443/51820 ouverts, administration depuis la maison seulement.</td></tr>
+            <tr><td><code>101.fw</code></td><td>Jellyfin : joignable par la passerelle et la maison, <strong>ne peut rien joindre dans la maison</strong>.</td></tr>
+            <tr><td><code>102.fw</code></td><td>Docker : maison + VPN ; Vaultwarden uniquement via la passerelle.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Vérifie que <strong>Firewall</strong> est coché sur la carte réseau de chaque VM/LXC (<span class="ui">Hardware / Network → Edit</span>).</p>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>LXC 101 — test d'isolation</div>
+<pre>curl -m 3 http://192.168.1.30:3001     <span class="c"># doit ÉCHOUER</span>
+curl -m 3 https://jellyfin.org         <span class="c"># doit réussir</span></pre></div>
+</article>
+
+<!-- 11 -->
+<article class="chapter" id="ecran">
+    <span class="chapter-num">11</span>
+    <div class="chapter-head"><small>Étape 11</small><h2>Écran du serveur</h2></div>
+    <p>Un écran branché sur la carte mère affiche le tableau de bord Homepage dès le démarrage, éteint de 23 h à 7 h.</p>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC puis hôte Proxmox</div>
+<pre>scp -r proxmox/hote root@192.168.1.10:/root/
+<span class="c"># sur l'hôte Proxmox :</span>
+bash /root/hote/install-glances.sh     <span class="c"># métriques matérielles + jeton API Proxmox</span>
+bash /root/hote/install-kiosk.sh       <span class="c"># affichage plein écran au démarrage</span></pre></div>
+    <ol>
+        <li><code>install-glances.sh</code> affiche le <strong>secret du jeton Proxmox</strong> : copie-le dans <code>global.env</code> (<code>PVE_TOKEN_SECRET</code>), avec <code>PVE_NODE</code>.</li>
+        <li>Jellyfin → <span class="ui">Tableau de bord → Clés API → +</span> → <code>JELLYFIN_API_KEY</code>.</li>
+        <li><code>ADGUARD_USER</code> / <code>ADGUARD_PASSWORD</code>, puis sur la VM docker : <code>./pixobordj.sh up infra</code>.</li>
+    </ol>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Zone</th><th>Contenu</th></tr></thead>
+        <tbody>
+            <tr><td>Bandeau</td><td>Date et heure, CPU / RAM / température / uptime, météo.</td></tr>
+            <tr><td>Prières</td><td>Prochaine prière + compte à rebours, horaires du jour.</td></tr>
+            <tr><td>Serveur · Stockage</td><td>Graphiques CPU, mémoire, réseau ; disques système, données et Kopia.</td></tr>
+            <tr><td>Machines</td><td>Proxmox (VM/LXC actives), passerelle, Jellyfin, VM docker.</td></tr>
+            <tr><td>Activité</td><td>Jellyfin, AdGuard, dernières sauvegardes Kopia.</td></tr>
+        </tbody>
+    </table></div>
+    <ul>
+        <li><strong>Thème</strong> : <code>stacks/infra/homepage/config/custom.css</code> (variables <code>--lg-*</code>), aux couleurs du logo. Le logo et le favicon sont dans <code>stacks/infra/homepage/images/</code> (servis sous <code>/images/</code>).</li>
+        <li><strong>Mascotte et personnage</strong> : <code>config/custom.js</code> les place dans le bandeau du haut ; ils suivent l'état Docker des services. Leurs images sont une copie d'<code>animation/</code> dans <code>images/sprites/</code> : si tu modifies les sprites, recopie-les.</li>
+        <li><strong>Zoom</strong> : choisi selon la résolution ; pour forcer : <code>bash /root/hote/install-kiosk.sh "" 1.1</code>.</li>
+        <li><strong>Écran</strong> : <code>ecran off</code> / <code>ecran on</code>. Page des prières seule : <code>bash /root/hote/install-kiosk.sh http://192.168.1.30:8090</code>.</li>
+    </ul>
+</article>
+
+<!-- 12 -->
+<article class="chapter" id="partage">
+    <span class="chapter-num">12</span>
+    <div class="chapter-head"><small>Étape 12 · optionnelle</small><h2>Partage public</h2></div>
+    <p>Partager un fichier avec quelqu'un hors de la maison, via un lien FileBrowser protégé.</p>
+    <p>Dans <code>/etc/caddy/Caddyfile</code> de la passerelle, décommente le bloc <code>partage.mondomaine.fr</code>, puis <code>systemctl reload caddy</code>.
+        Les liens de partage (mot de passe + expiration) deviennent accessibles depuis Internet ; la connexion à FileBrowser reste réservée à la maison et au VPN.</p>
+</article>
+
+<!-- 13 -->
+<article class="chapter" id="quotidien">
+    <span class="chapter-num">13</span>
+    <div class="chapter-head"><small>Étape 13</small><h2>Au quotidien</h2></div>
+    <p>Quelques gestes par mois suffisent. Ordre de démarrage : passerelle (1) → Jellyfin (2) → docker (3).</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Quoi</th><th>Comment</th></tr></thead>
+        <tbody>
+            <tr><td>Proxmox</td><td><span class="ui">Nœud → Updates → Upgrade</span> (1×/mois)</td></tr>
+            <tr><td>Passerelle / Jellyfin</td><td>Mises à jour de sécurité automatiques</td></tr>
+            <tr><td>Jellyfin (nouvelle version)</td><td><code>pct enter 101</code> → <code>apt update &amp;&amp; apt upgrade</code></td></tr>
+            <tr><td>wg-easy / ddns</td><td><code>cd /opt/gateway &amp;&amp; docker compose pull &amp;&amp; docker compose up -d</code></td></tr>
+            <tr><td>Stacks docker</td><td><code>./pixobordj.sh update</code></td></tr>
+            <tr><td>Avant une grosse mise à jour</td><td><span class="ui">VM/LXC → Snapshots → Take Snapshot</span></td></tr>
+            <tr><td>Restaurer une VM</td><td>Stockage <code>backup-pve</code> → <span class="ui">Backups → Restore</span></td></tr>
+        </tbody>
+    </table></div>
+    <h3>Ce qui est sauvegardé</h3>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Quoi</th><th>Par</th><th>Où</th></tr></thead>
+        <tbody>
+            <tr><td>VM 100, LXC 101, VM 102 entières</td><td>Proxmox (chaque dimanche, 2 gardées)</td><td>Disque 1 To, <code>/mnt/data/backup-pve</code></td></tr>
+            <tr><td>Drive, AFFiNE, configs des stacks</td><td>Kopia (4 hebdo + 3 mensuelles)</td><td>Disque 500 Go, <code>/mnt/backup/kopia</code></td></tr>
+            <tr><td>Films / séries</td><td>Non (trop gros, récupérables)</td><td>—</td></tr>
+        </tbody>
+    </table></div>
+    <div class="note note-tip"><b aria-hidden="true">✦</b><div><p><span class="note-label">Astuce</span>Ajoute une copie hors de la maison : un disque chez un proche, ou Kopia vers un stockage en ligne.</p></div></div>
+</article>
+
+<!-- 14 -->
+<article class="chapter" id="depannage">
+    <span class="chapter-num">14</span>
+    <div class="chapter-head"><small>En cas de souci</small><h2>Dépannage</h2></div>
+    <p>Les problèmes les plus courants et leur solution.</p>
+    <div class="faq">
+        <details><summary>« KVM virtualisation configured, but not available »</summary>
+            <div class="faq-body"><p>La virtualisation est désactivée : active VT-x (et VT-d) dans le BIOS.</p></div></details>
+        <details><summary>Pas de /dev/dri dans le LXC, Jellyfin ne transcode pas en QSV</summary>
+            <div class="faq-body"><p>Device Passthrough absent, ou GID différent de <code>getent group render</code> dans le LXC. Corrige, puis redémarre le LXC.</p></div></details>
+        <details><summary>/srv/media est vide dans la VM 102</summary>
+            <div class="faq-body"><p>Mapping virtiofs absent, ou VM pas redémarrée après l'ajout. Puis <code>sudo mount -a</code>.</p></div></details>
+        <details><summary>AdGuard ne démarre pas : port 53 occupé</summary>
+            <div class="faq-body"><p><code>systemd-resolved</code> occupe le port : applique les trois commandes de l'étape 9.</p></div></details>
+        <details><summary>Caddy n'obtient pas de certificat HTTPS</summary>
+            <div class="faq-body"><p>Ports 80/443 non redirigés vers 192.168.1.20, CNAME manquant, ou CGNAT (étape 1). Regarde <code>journalctl -u caddy -f</code>.</p></div></details>
+        <details><summary>Jellyfin voit toutes les connexions venir de 192.168.1.20</summary>
+            <div class="faq-body"><p>Renseigne <span class="ui">Proxys connus</span> (étape 7).</p></div></details>
+        <details><summary>wg-easy : « Module ip_tables not found »</summary>
+            <div class="faq-body"><p>Le noyau n'a plus l'iptables « legacy ». Reprends le bloc <code>entrypoint</code> de wg-easy de <code>raspberry/compose.yaml</code> (bascule sur iptables-nft).</p></div></details>
+        <details><summary>Le VPN se connecte mais rien ne s'ouvre</summary>
+            <div class="faq-body"><p>Vérifie la redirection 51820/UDP, le <span class="ui">Host</span>, <span class="ui">Allowed IPs</span> <code>192.168.1.0/24</code> et les règles de <code>102.fw</code>.</p></div></details>
+        <details><summary>Une VM ne démarre plus après une mise à jour</summary>
+            <div class="faq-body"><p>Reviens au snapshot pris avant, ou restaure depuis <code>backup-pve</code>.</p></div></details>
+        <details><summary>local-lvm presque plein</summary>
+            <div class="faq-body"><p><code>lvs pve</code> : au-delà de 90 % de Data%, fais le ménage dans les sauvegardes Kopia ou réduis le volume.</p></div></details>
+    </div>
+</article>
+
+        </div>
+    </div>
+</section>
+
+<section class="finish" aria-labelledby="finish-title">
+    <div class="finish-face" aria-hidden="true">
+        <img src="https://pixoglace.github.io/static/assets/PixoGlace_small.png" alt="" width="200" height="165">
+    </div>
+    <div>
+        <p class="kicker">Fin du guide</p>
+        <h2 id="finish-title">Bravo, ton lab <em>tourne.</em></h2>
+        <p>Le code, les fichiers Docker et ce guide sont ouverts : adapte-les, améliore-les, partage tes idées.</p>
+        <a class="pill-button pill-primary" href="https://github.com/PixoGlace" rel="me noopener">PixoGlace sur GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+</section>
+
+</main>
+
+<footer>
+    <div class="footer-top">
+        <a class="footer-brand" href="https://pixoglace.github.io/">
+            <img src="https://pixoglace.github.io/static/assets/PixoGlace_small.png" alt="" width="56" height="46">
+            <span><strong>PixoGlace</strong><small>Molding pixels into innovation.</small></span>
+        </a>
+        <nav aria-label="Navigation de pied de page">
+            <a href="./">Tous les guides</a>
+            <a href="raspberry.html">Raspberry Pi</a>
+            <a href="proxmox.html">PC + Proxmox</a>
+            <a href="https://github.com/PixoGlace" rel="me noopener">GitHub ↗</a>
+        </nav>
+    </div>
+    <div class="footer-bottom">
+        <p>© <span id="current-year">2026</span> PixoGlace · code et guides sous licence <a href="https://github.com/PixoGlace/pixobordj/blob/main/LICENSE">GPL-3.0</a></p>
+        <p>Fait avec curiosité et beaucoup de pixels.</p>
+    </div>
+</footer>
+
+<script src="static/guide.js"></script>
+</body>
+</html>

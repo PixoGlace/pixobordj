@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="PixoBordj : le home lab auto-hébergé de PixoGlace. Deux guides pas à pas, sur Raspberry Pi 4 ou sur un PC avec Proxmox.">
+    <meta name="theme-color" content="#f7f7f5" id="theme-color">
+    <script>
+        (() => {
+            let stored = null;
+            try { stored = localStorage.getItem("pixoglace-theme"); } catch (e) {}
+            const theme = stored === "light" || stored === "dark"
+                ? stored
+                : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="PixoGlace">
+    <meta property="og:title" content="PixoBordj — Les guides du home lab">
+    <meta property="og:description" content="Films, pubs bloquées, prières, tableau de bord et VPN chez soi. Sur Raspberry Pi ou sur un PC avec Proxmox.">
+    <meta property="og:image" content="static/assets/tableau.webp">
+    <link rel="icon" type="image/svg+xml" href="static/assets/pixobordj-icon.svg">
+    <link rel="stylesheet" href="static/style.css">
+    <title>PixoBordj — Guides</title>
+</head>
+<body data-guide="accueil">
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+
+<aside class="open-banner" aria-label="Information">
+    <p>Un projet PixoGlace, libre et auto-hébergé.</p>
+    <a href="https://github.com/PixoGlace" rel="me noopener">Voir le code source <span aria-hidden="true">↗</span></a>
+</aside>
+
+<header class="site-header">
+    <a class="brand" href="./" aria-label="PixoBordj, choisir un guide">
+        <img class="brand-logo" src="static/assets/pixobordj.svg" alt="" width="86" height="40">
+        <span>PixoBordj</span><small>Guides</small>
+    </a>
+    <nav aria-label="Navigation principale">
+        <a href="raspberry.html">Raspberry Pi</a>
+        <a href="proxmox.html">PC + Proxmox</a>
+        <a href="#comparer">Comparer</a>
+        <a href="https://pixoglace.github.io/">Projets PixoGlace</a>
+    </nav>
+    <div class="header-actions">
+        <button class="theme-toggle" type="button" aria-label="Activer le thème sombre" aria-pressed="false">
+            <span class="theme-toggle-icon" aria-hidden="true">☾</span>
+        </button>
+        <a class="header-button kofi-button" href="https://ko-fi.com/pixoglace" target="_blank" rel="noopener noreferrer">Ko-fi <span aria-hidden="true">☕</span></a>
+    </div>
+</header>
+
+<main id="contenu">
+
+<section class="hub-hero doc-hero" aria-labelledby="hero-title">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a href="https://pixoglace.github.io/">PixoGlace</a><span aria-hidden="true">/</span>
+        <span aria-current="page">PixoBordj</span>
+    </nav>
+    <div class="doc-hero-grid">
+        <div>
+            <p class="kicker">Les guides PixoBordj</p>
+            <h1 id="hero-title">Ton home lab, <em>chez toi.</em></h1>
+            <p class="lead">Films et séries pour toute la maison, pubs bloquées, horaires de prière, un tableau de bord
+                et un VPN pour tout retrouver en déplacement. Sans abonnement. Choisis le guide qui correspond à ta machine.</p>
+        </div>
+        <figure class="figure-shot" style="margin:0">
+            <img src="static/assets/tableau.webp" width="1920" height="1080"
+                 alt="Tableau de bord PixoBordj : horloge, prochaine prière, calendrier, état du serveur, conteneurs, VPN, AdGuard et Jellyfin">
+            <figcaption>Le tableau de bord de la version Raspberry Pi.</figcaption>
+        </figure>
+    </div>
+</section>
+
+<section class="path-grid" aria-label="Choisir un guide">
+    <article class="path-card path-pi">
+        <span class="path-tag">Pour débuter · une après-midi</span>
+        <h2>Raspberry Pi 4</h2>
+        <p>Une petite carte silencieuse qui fait tout tourner dans Docker. Idéal pour commencer.</p>
+        <ul class="path-facts">
+            <li>Jellyfin, AdGuard, Prières, FileBrowser, tableau de bord, VPN</li>
+            <li>Aucun service extérieur, un seul port ouvert sur la box</li>
+            <li>La box reste intacte : Pi éteint, Internet marche toujours</li>
+            <li>13 étapes, de la carte SD au tableau de bord sur un écran</li>
+        </ul>
+        <a class="pill-button pill-primary" href="raspberry.html">Suivre le guide Raspberry Pi <span aria-hidden="true">→</span></a>
+    </article>
+    <article class="path-card path-pve">
+        <span class="path-tag">Plus complet · un week-end</span>
+        <h2>PC + Proxmox</h2>
+        <p>Un PC de bureau découpé en serveurs isolés, avec pare-feu et sauvegardes automatiques.</p>
+        <ul class="path-facts">
+            <li>Jellyfin avec Intel Quick Sync, accessible à la famille en HTTPS</li>
+            <li>En plus : Vaultwarden, AFFiNE, Invidious, AirPlay, Kopia</li>
+            <li>Passerelle unique : Caddy, CrowdSec, WireGuard</li>
+            <li>13 étapes, de l'installation de Proxmox aux sauvegardes</li>
+        </ul>
+        <a class="pill-button pill-primary" href="proxmox.html">Suivre le guide Proxmox <span aria-hidden="true">→</span></a>
+    </article>
+</section>
+
+<section class="hub-section" id="comparer" aria-labelledby="compare-title">
+    <p class="kicker">Comparer</p>
+    <h2 id="compare-title">Lequel choisir ?</h2>
+    <p>Tu débutes : prends le Raspberry Pi. Tout ce qu'on y apprend (Docker, AdGuard, Jellyfin, WireGuard) sert ensuite sur Proxmox.</p>
+    <div class="table-wrap"><table>
+        <thead><tr><th></th><th>Raspberry Pi 4</th><th>PC + Proxmox</th></tr></thead>
+        <tbody>
+            <tr><td>Machine</td><td>Raspberry Pi 4 (8 Go) + disque USB</td><td>PC de bureau Intel (ex. i5-7500, 16 Go, 2 disques)</td></tr>
+            <tr><td>Organisation</td><td>Une stack Docker</td><td>Passerelle (VM), Jellyfin (LXC isolé), Docker (VM)</td></tr>
+            <tr><td>Jellyfin</td><td>Lecture directe</td><td>Transcodage Intel Quick Sync</td></tr>
+            <tr><td>Accès extérieur</td><td>VPN WireGuard seul</td><td>VPN + Jellyfin public en HTTPS (domaine)</td></tr>
+            <tr><td>Ports ouverts</td><td>51820/UDP</td><td>80, 443/TCP et 51820/UDP</td></tr>
+            <tr><td>Sauvegardes</td><td>Archive du dossier du projet</td><td>VM entières (Proxmox) + Kopia chiffré</td></tr>
+            <tr><td>Bruit, consommation</td><td>Silencieux, quelques watts</td><td>Celui d'un PC allumé en permanence</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+</main>
+
+<footer>
+    <div class="footer-top">
+        <a class="footer-brand" href="https://pixoglace.github.io/">
+            <img src="https://pixoglace.github.io/static/assets/PixoGlace_small.png" alt="" width="56" height="46">
+            <span><strong>PixoGlace</strong><small>Molding pixels into innovation.</small></span>
+        </a>
+        <nav aria-label="Navigation de pied de page">
+            <a href="./">Tous les guides</a>
+            <a href="raspberry.html">Raspberry Pi</a>
+            <a href="proxmox.html">PC + Proxmox</a>
+            <a href="https://github.com/PixoGlace" rel="me noopener">GitHub ↗</a>
+        </nav>
+    </div>
+    <div class="footer-bottom">
+        <p>© <span id="current-year">2026</span> PixoGlace · code et guides sous licence <a href="https://github.com/PixoGlace/pixobordj/blob/main/LICENSE">GPL-3.0</a></p>
+        <p>Fait avec curiosité et beaucoup de pixels.</p>
+    </div>
+</footer>
+<script src="static/guide.js"></script>
+</body>
+</html>
