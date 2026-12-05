@@ -1,0 +1,7 @@
+# /etc/pve/firewall/cluster.fw — active le pare-feu Proxmox
+# policy_in ACCEPT ici = l'HÔTE Proxmox reste joignable (pas de risque
+# de te bloquer l'accès à l'interface). Chaque VM/LXC a ses propres règles.
+[OPTIONS]
+enable: 1
+policy_in: ACCEPT
+policy_out: ACCEPT

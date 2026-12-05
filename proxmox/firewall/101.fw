@@ -1,0 +1,21 @@
+# /etc/pve/firewall/101.fw — LXC 101 "jellyfin" (192.168.1.21)
+# Exposé à la famille via Caddy. S'il est piraté, il ne peut PAS
+# atteindre les autres machines de la maison (règles OUT ci-dessous).
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[RULES]
+# --- Entrant ---
+IN ACCEPT -source 192.168.1.20 -p tcp -dport 8096 -log nolog    # passerelle Caddy (famille + VPN)
+IN ACCEPT -source 192.168.1.0/24 -p tcp -dport 8096 -log nolog  # appareils de la maison en direct
+IN ACCEPT -source 192.168.1.0/24 -p tcp -dport 22 -log nolog    # SSH depuis la maison
+IN ACCEPT -p icmp -log nolog
+
+# --- Sortant : Internet OK (métadonnées, images), maison INTERDITE ---
+# Les réponses aux connexions entrantes restent autorisées (pare-feu "stateful").
+OUT ACCEPT -dest 192.168.1.30 -p udp -dport 53 -log nolog       # DNS AdGuard
+OUT ACCEPT -dest 192.168.1.30 -p tcp -dport 53 -log nolog
+OUT ACCEPT -dest 192.168.1.1 -log nolog                          # la box (DNS de secours)
+OUT DROP -dest 192.168.1.0/24 -log nolog                         # tout le reste de la maison

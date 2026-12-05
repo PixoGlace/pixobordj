@@ -1,0 +1,18 @@
+# /etc/pve/firewall/100.fw — VM 100 "gateway" (192.168.1.20)
+# Seule machine joignable depuis Internet (ports redirigés par la box).
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[RULES]
+# --- Depuis Internet (et la maison) ---
+IN ACCEPT -p tcp -dport 80 -log nolog   # Caddy : redirection HTTPS + certificats
+IN ACCEPT -p tcp -dport 443 -log nolog  # Caddy : HTTPS
+IN ACCEPT -p udp -dport 443 -log nolog  # Caddy : HTTP/3
+IN ACCEPT -p udp -dport 51820 -log nolog # WireGuard
+# --- Depuis la maison uniquement ---
+IN ACCEPT -source 192.168.1.0/24 -p tcp -dport 22 -log nolog    # SSH
+IN ACCEPT -source 192.168.1.0/24 -p tcp -dport 51821 -log nolog # interface wg-easy
+IN ACCEPT -source 192.168.1.0/24 -p tcp -dport 8000 -log nolog  # interface ddns-updater
+IN ACCEPT -p icmp -log nolog            # ping

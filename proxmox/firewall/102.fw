@@ -1,0 +1,18 @@
+# /etc/pve/firewall/102.fw — VM 102 "docker" (192.168.1.30)
+# Tes stacks : AdGuard, Vaultwarden, AFFiNE, Invidious, AirPlay, Kopia…
+# Jamais exposée directement sur Internet.
+[OPTIONS]
+enable: 1
+policy_in: DROP
+policy_out: ACCEPT
+
+[RULES]
+# Vaultwarden : uniquement via la passerelle Caddy (HTTPS obligatoire)
+IN ACCEPT -source 192.168.1.20 -p tcp -dport 8081 -log nolog
+IN DROP -p tcp -dport 8081 -log nolog
+# Tout le reste : ouvert à la maison
+# (le trafic VPN arrive avec l'adresse de la passerelle, 192.168.1.20 → inclus)
+IN ACCEPT -source 192.168.1.0/24 -log nolog
+# AirPlay / mDNS (découverte des enceintes depuis l'iPhone)
+IN ACCEPT -dest 224.0.0.251 -p udp -dport 5353 -log nolog
+IN ACCEPT -p icmp -log nolog
