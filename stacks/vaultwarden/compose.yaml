@@ -1,0 +1,24 @@
+# =====================================================================
+#  VAULTWARDEN — mots de passe (compatible Bitwarden)
+#  Adresse : https://vault.mondomaine.fr  (maison + WireGuard uniquement)
+#  Le HTTPS (obligatoire) est fourni par Caddy sur la passerelle (VM 100).
+#  Le pare-feu Proxmox n'autorise le port 8081 QUE depuis la passerelle.
+#  1. Laisse VAULTWARDEN_SIGNUPS=true, crée les comptes
+#  2. Passe-le à false dans global.env puis : ./pixobordj.sh up vaultwarden
+#  Appli iPhone : Bitwarden > serveur auto-hébergé > https://vault.mondomaine.fr
+# =====================================================================
+name: vaultwarden
+
+services:
+  vaultwarden:
+    image: vaultwarden/server:latest
+    container_name: vaultwarden
+    ports:
+      - "8081:80"                       # filtré par le pare-feu Proxmox (passerelle seulement)
+    environment:
+      - TZ=${TZ}
+      - DOMAIN=${VAULTWARDEN_DOMAIN}
+      - SIGNUPS_ALLOWED=${VAULTWARDEN_SIGNUPS}
+    volumes:
+      - ./data:/data
+    restart: unless-stopped

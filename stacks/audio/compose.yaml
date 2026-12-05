@@ -1,0 +1,26 @@
+# =====================================================================
+#  AUDIO — le serveur devient une enceinte AirPlay 2 (Shairport-sync)
+#  iPhone : Centre de contrôle > icône AirPlay > nom défini par AIRPLAY_NAME
+#  Le son sort par la carte AUDIO_DEVICE (global.env) → enceintes Majority
+#    → trouve-la avec : aplay -l   (ex. DAC USB = "card 1" → hw:1)
+#  ⚠ Si "avahi-daemon" est installé sur l'hôte, désactive-le (conflit) :
+#     sudo systemctl disable --now avahi-daemon
+# =====================================================================
+name: audio
+
+services:
+  shairport-sync:
+    image: mikebrady/shairport-sync:latest
+    container_name: shairport-sync
+    network_mode: host                  # AirPlay doit être visible sur le réseau local
+    devices:
+      - /dev/snd:/dev/snd               # cartes son de l'hôte
+    command:
+      - "-a"
+      - "${AIRPLAY_NAME}"               # nom affiché sur l'iPhone
+      - "-o"
+      - "alsa"                          # sortie audio ALSA
+      - "--"                            # options de la sortie ALSA ci-dessous
+      - "-d"
+      - "${AUDIO_DEVICE}"               # carte son → enceintes
+    restart: unless-stopped

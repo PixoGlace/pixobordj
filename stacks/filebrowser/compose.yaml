@@ -1,0 +1,24 @@
+# =====================================================================
+#  FILEBROWSER — drive / partage de fichiers — http://IP:8083
+#  Mot de passe "admin" généré au 1er démarrage :
+#    docker logs filebrowser   → cherche "randomly generated password"
+#  Partager avec quelqu'un hors VPN : active le site "partage" dans le
+#  Caddyfile de la passerelle (voir proxmox/README.md, étape 12)
+# =====================================================================
+name: filebrowser
+
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:latest
+    container_name: filebrowser
+    user: "${PUID}:${PGID}"
+    ports:
+      - "8083:80"
+    environment:
+      - TZ=${TZ}
+    volumes:
+      - ${DRIVE_PATH}:/srv              # racine du drive
+      - ${MEDIA_PATH}:/srv/media        # accès aux vidéos (ajout / partage)
+      - ./database:/database
+      - ./config:/config
+    restart: unless-stopped

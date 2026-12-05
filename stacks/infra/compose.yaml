@@ -1,0 +1,65 @@
+# =====================================================================
+#  INFRA — services de base du réseau
+#    - AdGuard Home : bloqueur de pubs DNS
+#    - Homepage     : page d'accueil de tous les services
+#  Démarre en premier (le DNS est utilisé par tout le réseau).
+# =====================================================================
+name: infra
+
+services:
+
+  # -------------------------------------------------------------------
+  #  ADGUARD HOME — assistant : http://IP:3000
+  #  ⚠ Libère d'abord le port 53 sur Ubuntu (voir README, systemd-resolved).
+  #  Dans l'assistant, laisse l'interface admin sur le port 80
+  #  → ensuite accessible sur http://IP:8082
+  # -------------------------------------------------------------------
+  adguardhome:
+    image: adguard/adguardhome:latest
+    container_name: adguardhome
+    ports:
+      - "53:53/tcp"                     # DNS
+      - "53:53/udp"                     # DNS
+      - "3000:3000/tcp"                 # assistant de 1re configuration
+      - "8082:80/tcp"                   # interface admin après configuration
+    volumes:
+      - ./adguard/work:/opt/adguardhome/work
+      - ./adguard/conf:/opt/adguardhome/conf
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  HOMEPAGE — http://IP:3001
+  #  Les liens se configurent dans ./homepage/config/services.yaml
+  # -------------------------------------------------------------------
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    ports:
+      - "3001:3000"
+    environment:
+      - TZ=${TZ}
+      - PUID=${PUID}
+      - PGID=${PGID}
+      - HOMEPAGE_ALLOWED_HOSTS=*        # OK car non exposé sur Internet
+      # Variables utilisées dans la config Homepage sous la forme {{HOMEPAGE_VAR_XXX}}
+      - HOMEPAGE_VAR_HOST=${SERVER_HOST}
+      - HOMEPAGE_VAR_JELLYFIN=${JELLYFIN_HOST}
+      - HOMEPAGE_VAR_GATEWAY=${GATEWAY_HOST}
+      - HOMEPAGE_VAR_PVE=${PVE_HOST}
+      - HOMEPAGE_VAR_PVE_NODE=${PVE_NODE}
+      - HOMEPAGE_VAR_PVE_TOKEN_ID=${PVE_TOKEN_ID}
+      - HOMEPAGE_VAR_PVE_TOKEN_SECRET=${PVE_TOKEN_SECRET}
+      - HOMEPAGE_VAR_DOMAIN=${DOMAIN}
+      - HOMEPAGE_VAR_JELLYFIN_KEY=${JELLYFIN_API_KEY}
+      - HOMEPAGE_VAR_ADGUARD_USER=${ADGUARD_USER}
+      - HOMEPAGE_VAR_ADGUARD_PASSWORD=${ADGUARD_PASSWORD}
+      - HOMEPAGE_VAR_KOPIA_USER=${KOPIA_UI_USER}
+      - HOMEPAGE_VAR_KOPIA_PASSWORD=${KOPIA_UI_PASSWORD}
+      - HOMEPAGE_VAR_CITY=${PRAYER_CITY}
+      - HOMEPAGE_VAR_LAT=${PRAYER_LAT}
+      - HOMEPAGE_VAR_LON=${PRAYER_LON}
+    volumes:
+      - ./homepage/config:/app/config
+      - ./homepage/images:/app/public/images:ro         # logo et favicon PixoBordj (/images/…)
+      - /var/run/docker.sock:/var/run/docker.sock:ro   # état des conteneurs (lecture seule)
+    restart: unless-stopped

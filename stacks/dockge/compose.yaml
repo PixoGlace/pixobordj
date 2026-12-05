@@ -1,0 +1,23 @@
+# =====================================================================
+#  DOCKGE — gestion des stacks dans le navigateur — http://IP:5001
+#  Affiche chaque dossier de /opt/stacks comme une stack :
+#  démarrer, arrêter, mettre à jour, modifier le compose, voir les logs.
+#  ⚠ N'arrête pas la stack "dockge" depuis Dockge lui-même
+#    (tu perdrais l'interface) → utilise ./pixobordj.sh à la place.
+# =====================================================================
+name: dockge
+
+services:
+  dockge:
+    image: louislam/dockge:1
+    container_name: dockge
+    ports:
+      - "5001:5001"
+    environment:
+      - TZ=${TZ}
+      - DOCKGE_STACKS_DIR=${STACKS_DIR}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock   # pilote Docker de l'hôte
+      - ./data:/app/data                            # réglages et compte Dockge
+      - ${STACKS_DIR}:${STACKS_DIR}                 # ⚠ même chemin des deux côtés (obligatoire)
+    restart: unless-stopped

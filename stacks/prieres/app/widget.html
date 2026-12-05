@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prières</title>
+<!-- Liste compacte des horaires, prévue pour être affichée dans Homepage (widget iframe) -->
+<style>
+  :root {
+    --text: #cccccc;
+    --muted: #9d9d9d;
+    --line: #2b2b2b;
+    --accent: #0078d4;
+    --accent-soft: rgba(0, 120, 212, 0.16);
+    --bright: #ffffff;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: transparent; }
+  body {
+    color: var(--text);
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    padding: 2px 0;
+    overflow: hidden;
+  }
+  .mono { font-family: "Cascadia Code", Consolas, "DejaVu Sans Mono", monospace; font-variant-numeric: tabular-nums; }
+  header { display: flex; justify-content: space-between; gap: 8px; padding: 0 10px 8px; color: var(--muted); font-size: 12px; }
+  ul { list-style: none; border-top: 1px solid var(--line); }
+  li {
+    display: grid; grid-template-columns: 1fr auto auto; gap: 12px; align-items: baseline;
+    padding: 6px 10px; border-bottom: 1px solid var(--line); border-left: 2px solid transparent;
+  }
+  li .ar { color: var(--muted); font-size: 12px; margin-left: 6px; }
+  li .in { color: var(--muted); font-size: 12px; min-width: 4.5em; text-align: right; }
+  li.next { background: var(--accent-soft); border-left-color: var(--accent); color: var(--bright); font-weight: 600; }
+  li.next .in { color: #4daafc; }
+  .error { padding: 10px; color: #f14c4c; }
+</style>
+</head>
+<body>
+<header><span id="city">…</span><span id="hijri"></span></header>
+<ul id="list"></ul>
+<script>
+  const ORDER = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+  const el = (id) => document.getElementById(id);
+
+  async function load() {
+    try {
+      const r = await fetch("api/today", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      const d = await r.json();
+      el("city").textContent = d.city;
+      el("hijri").textContent = d.hijri.text;
+      el("list").replaceChildren(...ORDER.map((k) => {
+        const isNext = d.next.name === k;
+        const li = document.createElement("li");
+        if (isNext) li.className = "next";
+        // Après Isha, la prochaine est le Fajr de demain : on affiche son heure à lui
+        const time = isNext ? d.next.time : d.timings[k];
+        li.innerHTML = `<span>${d.labels[k].fr}<span class="ar">${d.labels[k].ar}</span></span>` +
+          `<span class="mono">${time}</span><span class="in mono">${isNext ? d.next.in_text : ""}</span>`;
+        return li;
+      }));
+    } catch (e) {
+      el("list").innerHTML = `<li class="error">API prières injoignable</li>`;
+    }
+  }
+  load();
+  setInterval(load, 30 * 1000);
+</script>
+</body>
+</html>

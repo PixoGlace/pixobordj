@@ -1,0 +1,46 @@
+# =====================================================================
+#  KOPIA — sauvegardes chiffrées — http://IP:51515
+#  Connexion : KOPIA_UI_USER / KOPIA_UI_PASSWORD (global.env)
+#  1er lancement : "Create repository" > "Local Directory" > /repository
+#  puis "Snapshots" > New :
+#    /data/stacks  → configs + bases de données de toutes les stacks
+#    /data/drive   → ton drive
+#  avec une planification : chaque dimanche à 3h (après la sauvegarde Proxmox).
+#  Rétention (une fois, garde 4 copies hebdo + 3 mensuelles) :
+#    docker exec kopia kopia policy set --global --keep-latest 2 \
+#      --keep-hourly 0 --keep-daily 0 --keep-weekly 4 --keep-monthly 3 --keep-annual 0
+#  Le dépôt est sur le disque de 500 Go, les données sur celui de 1 To.
+#  ⚠ KOPIA_REPO_PASSWORD chiffre les sauvegardes : NE LE PERDS PAS.
+# =====================================================================
+name: kopia
+
+services:
+  kopia:
+    image: kopia/kopia:latest
+    container_name: kopia
+    hostname: homelab                   # nom fixe, sinon Kopia croit changer de machine
+    ports:
+      - "51515:51515"
+    command:
+      - server
+      - start
+      - --insecure                      # HTTP simple (accès local / Tailscale uniquement)
+      - --disable-csrf-token-checks
+      - --address=0.0.0.0:51515
+      - --server-username=${KOPIA_UI_USER}
+      - --server-password=${KOPIA_UI_PASSWORD}
+    environment:
+      - TZ=${TZ}
+      - USER=${KOPIA_UI_USER}
+      - KOPIA_PASSWORD=${KOPIA_REPO_PASSWORD}
+    volumes:
+      - ./config:/app/config
+      - ./cache:/app/cache
+      - ./logs:/app/logs
+      - ${BACKUP_PATH}:/repository      # destination des sauvegardes (disque séparé !)
+      # --- Ce qu'on sauvegarde (lecture seule) ---
+      - ${STACKS_DIR}:/data/stacks:ro   # toutes les stacks (+ global.env)
+      - ${DRIVE_PATH}:/data/drive:ro
+      # Films/séries non sauvegardés (trop gros). Décommente si besoin :
+      # - ${MEDIA_PATH}:/data/media:ro
+    restart: unless-stopped

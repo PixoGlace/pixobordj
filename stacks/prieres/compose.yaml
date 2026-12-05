@@ -1,0 +1,40 @@
+# =====================================================================
+#  PRIÈRES — ton API d'horaires de prière, calculés sur ton serveur
+#  (aucun service extérieur, fonctionne même sans Internet)
+#
+#    Page plein écran (écran du serveur) : http://IP:8090
+#    API (JSON)                          : http://IP:8090/api/today
+#    Documentation interactive           : http://IP:8090/docs
+#
+#  Réglages : section "Prières" de global.env
+#  Après une modif de réglage : ./pixobordj.sh up prieres
+#  Après une modif du code     : ./pixobordj.sh update prieres  (reconstruit l'image)
+# =====================================================================
+name: prieres
+
+services:
+  prieres:
+    build: .                            # image construite depuis le Dockerfile de ce dossier
+    image: pixobordj/prieres:latest
+    container_name: prieres
+    ports:
+      - "8090:8000"
+    environment:
+      - TZ=${TZ}
+      - PRAYER_CITY=${PRAYER_CITY}
+      - PRAYER_LAT=${PRAYER_LAT}
+      - PRAYER_LON=${PRAYER_LON}
+      - PRAYER_METHOD=${PRAYER_METHOD}
+      - PRAYER_FAJR_ANGLE=${PRAYER_FAJR_ANGLE:-}
+      - PRAYER_ISHA_ANGLE=${PRAYER_ISHA_ANGLE:-}
+      - PRAYER_ISHA_MINUTES=${PRAYER_ISHA_MINUTES:-}
+      - PRAYER_ASR=${PRAYER_ASR}
+      - PRAYER_HIGH_LAT=${PRAYER_HIGH_LAT}
+      - PRAYER_TUNE=${PRAYER_TUNE:-}
+      - HIJRI_OFFSET=${HIJRI_OFFSET:-0}
+    read_only: true                     # le conteneur n'écrit rien
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Horaires de prière</title>
+<style>
+  :root {
+    --bg: #0c1116;
+    --panel: #141b22;
+    --line: #1f2a33;
+    --text: #e8eef2;
+    --muted: #7d8b96;
+    --accent: #d9b56b;      /* or doux pour la prochaine prière */
+    --accent-soft: rgba(217, 181, 107, 0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", sans-serif;
+    font-variant-numeric: tabular-nums;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    gap: 3vh;
+    padding: 4vh 4vw;
+    cursor: none;           /* écran kiosque : pas de curseur */
+    overflow: hidden;
+  }
+
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 2vw; }
+  .clock { font-size: clamp(3rem, 11vw, 10rem); font-weight: 200; line-height: 0.9; letter-spacing: -0.02em; }
+  .clock small { font-size: 0.35em; color: var(--muted); margin-left: 0.15em; }
+  .dates { text-align: right; }
+  .greg { font-size: clamp(1rem, 2.4vw, 2.2rem); }
+  .greg::first-letter { text-transform: uppercase; }
+  .hijri { font-size: clamp(0.9rem, 2vw, 1.8rem); color: var(--accent); margin-top: 0.3em; }
+  .city { font-size: clamp(0.8rem, 1.3vw, 1.1rem); color: var(--muted); margin-top: 0.5em; }
+
+  .next {
+    align-self: center;
+    border: 1px solid var(--line);
+    background: var(--accent-soft);
+    border-radius: 2vh;
+    padding: 3vh 3vw;
+    display: flex; align-items: center; justify-content: space-between; gap: 2vw;
+  }
+  .next .label { font-size: clamp(0.9rem, 1.6vw, 1.4rem); color: var(--muted); text-transform: uppercase; letter-spacing: 0.12em; }
+  .next .name { font-size: clamp(2rem, 6vw, 5.5rem); font-weight: 600; }
+  .next .name .ar { font-weight: 400; color: var(--accent); margin-left: 0.3em; }
+  .next .right { text-align: right; }
+  .next .time { font-size: clamp(2rem, 6vw, 5.5rem); font-weight: 300; }
+  .next .countdown { font-size: clamp(1rem, 2.4vw, 2.2rem); color: var(--accent); }
+
+  .grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 1.5vw; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 1.5vh;
+    padding: 2.5vh 1vw;
+    text-align: center;
+    transition: opacity .4s, border-color .4s;
+  }
+  .card .fr { font-size: clamp(0.9rem, 1.7vw, 1.5rem); color: var(--muted); }
+  .card .ar { font-size: clamp(1rem, 2vw, 1.8rem); margin: 0.3em 0; }
+  .card .t  { font-size: clamp(1.4rem, 3.6vw, 3.2rem); font-weight: 500; }
+  .card.past { opacity: 0.38; }
+  .card.is-next { border-color: var(--accent); }
+  .card.is-next .t { color: var(--accent); }
+  .card.sunrise .t { font-weight: 300; }
+
+  .status { position: fixed; bottom: 1vh; right: 1.5vw; font-size: 0.8rem; color: var(--muted); }
+
+  @media (max-width: 900px), (max-aspect-ratio: 1/1) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+    header { flex-direction: column; align-items: flex-start; }
+    .dates { text-align: left; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <div class="clock" id="clock">--:--</div>
+    <div class="dates">
+      <div class="greg" id="greg">&nbsp;</div>
+      <div class="hijri" id="hijri">&nbsp;</div>
+      <div class="city" id="city">&nbsp;</div>
+    </div>
+  </header>
+
+  <section class="next" id="next">
+    <div>
+      <div class="label">Prochaine prière</div>
+      <div class="name" id="next-name">—</div>
+    </div>
+    <div class="right">
+      <div class="time" id="next-time">--:--</div>
+      <div class="countdown" id="next-in">&nbsp;</div>
+    </div>
+  </section>
+
+  <section class="grid" id="grid"></section>
+
+  <div class="status" id="status"></div>
+
+<script>
+  const ORDER = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+  const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];   // sans le lever du soleil
+  let data = null;
+  let lastLoad = 0;
+
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, "0");
+
+  async function load() {
+    lastLoad = Date.now();
+    try {
+      const r = await fetch("api/today", { cache: "no-store" });
+      if (!r.ok) throw new Error(r.status);
+      data = await r.json();
+      $("status").textContent = "";
+      render();
+    } catch (e) {
+      $("status").textContent = "⚠ hors ligne — dernières données affichées";
+    }
+  }
+
+  function render() {
+    if (!data) return;
+    $("greg").textContent = data.date_text;
+    $("hijri").textContent = data.hijri.text;
+    $("city").textContent = [data.city, data.method].filter(Boolean).join(" · ");
+    $("grid").innerHTML = ORDER.map((k) => `
+      <div class="card ${k === "sunrise" ? "sunrise" : ""}" id="card-${k}">
+        <div class="fr">${data.labels[k].fr}</div>
+        <div class="ar">${data.labels[k].ar}</div>
+        <div class="t">${data.timings[k]}</div>
+      </div>`).join("");
+    tick();
+  }
+
+  function tick() {
+    const now = new Date();
+    $("clock").innerHTML = `${pad(now.getHours())}:${pad(now.getMinutes())}<small>${pad(now.getSeconds())}</small>`;
+    if (!data) return;
+
+    // Nouveau jour, ou "prochaine prière" dépassée (après Isha) → recharger
+    // (au plus une fois toutes les 30 s, pour ne pas insister si le serveur est injoignable)
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+    const stale = today !== data.date || new Date(data.next.iso) <= now;
+    if (stale && Date.now() - lastLoad > 30000) { load(); return; }
+
+    // Prochaine prière, calculée chaque seconde à partir des horaires du jour
+    let nextKey = null;
+    for (const k of ORDER) {
+      const card = $(`card-${k}`);
+      const at = new Date(data.timings_iso[k]);
+      const past = at <= now;
+      card.classList.toggle("past", past);
+      card.classList.remove("is-next");
+      if (!nextKey && !past && PRAYERS.includes(k)) nextKey = k;
+    }
+
+    let name, time, at;
+    if (nextKey) {
+      $(`card-${nextKey}`).classList.add("is-next");
+      name = data.labels[nextKey]; time = data.timings[nextKey]; at = new Date(data.timings_iso[nextKey]);
+    } else {
+      // Après Isha : Fajr de demain, fourni par l'API
+      name = { fr: data.next.label, ar: data.next.label_ar }; time = data.next.time; at = new Date(data.next.iso);
+    }
+
+    $("next-name").innerHTML = `${name.fr}<span class="ar">${name.ar}</span>`;
+    $("next-time").textContent = time;
+    const secs = Math.max(0, Math.round((at - now) / 1000));
+    const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+    $("next-in").textContent = h > 0 ? `dans ${h} h ${pad(m)} min` : `dans ${m} min ${pad(s)} s`;
+  }
+
+  load();
+  setInterval(tick, 1000);
+  setInterval(load, 10 * 60 * 1000);   // rafraîchit toutes les 10 minutes
+</script>
+</body>
+</html>
