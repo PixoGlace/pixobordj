@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="PixoBordj sur plusieurs machines : chaque service sur la machine qui lui convient (Jellyfin sur le PC, DNS sur un Pi).">
+    <meta name="theme-color" content="#f7f7f5" id="theme-color">
+    <script>
+        (() => {
+            let stored = null;
+            try { stored = localStorage.getItem("pixoglace-theme"); } catch (e) {}
+            const theme = stored === "light" || stored === "dark"
+                ? stored
+                : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+            document.documentElement.dataset.theme = theme;
+        })();
+    </script>
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:site_name" content="PixoGlace">
+    <meta property="og:title" content="PixoBordj — Le home lab qui tient dans la main">
+    <meta property="og:description" content="Films, pubs bloquées, tableau de bord et VPN sur un Raspberry Pi 4. Le guide complet.">
+    <meta property="og:image" content="static/assets/tableau.webp">
+    <link rel="icon" type="image/svg+xml" href="static/assets/pixobordj-icon.svg">
+    <link rel="stylesheet" href="static/style.css">
+    <title>PixoBordj — Plusieurs machines</title>
+</head>
+<body data-guide="plusieurs">
+<a class="skip-link" href="#contenu">Aller au contenu</a>
+<div class="reading-bar" aria-hidden="true"><span></span></div>
+
+<aside class="open-banner" aria-label="Information">
+    <p>Un projet PixoGlace, libre et auto-hébergé.</p>
+    <a href="https://github.com/PixoGlace" rel="me noopener">Voir le code source <span aria-hidden="true">↗</span></a>
+</aside>
+
+<header class="site-header">
+    <a class="brand" href="./" aria-label="PixoBordj, choisir un guide">
+        <img class="brand-logo" src="static/assets/pixobordj.svg" alt="" width="86" height="40">
+        <span>PixoBordj</span><small>Guide</small>
+    </a>
+    <nav aria-label="Navigation principale">
+        <a href="raspberry.html">Guide Pi</a>
+        <a href="reference.html">Référence</a>
+        <a href="#depannage">Dépannage</a>
+        <a href="proxmox.html">Guide Proxmox</a>
+    </nav>
+    <div class="header-actions">
+        <button class="theme-toggle" type="button" aria-label="Activer le thème sombre" aria-pressed="false">
+            <span class="theme-toggle-icon" aria-hidden="true">☾</span>
+        </button>
+        <a class="header-button" href="raspberry.html">Le guide</a>
+        <a class="header-button kofi-button" href="https://ko-fi.com/pixoglace" target="_blank" rel="noopener noreferrer">Ko-fi <span aria-hidden="true">☕</span></a>
+    </div>
+</header>
+
+<main id="contenu">
+
+<section class="doc-hero" id="accueil" aria-labelledby="hero-title">
+    <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a href="https://pixoglace.github.io/">PixoGlace</a><span aria-hidden="true">/</span>
+        <a href="./">PixoBordj</a><span aria-hidden="true">/</span>
+        <span aria-current="page">Plusieurs machines</span>
+    </nav>
+    <p class="kicker">TP · 2 Pi, un serveur Proxmox, un switch</p>
+    <h1 id="hero-title">Chaque service sur <em>la bonne machine.</em></h1>
+    <p class="lead">Jellyfin veut du calcul et le décodage vidéo du PC ; AdGuard veut une machine légère qui ne flanche jamais ;
+        le tableau veut l'écran. Un script lit tes machines et dit quoi lancer où.
+        Prérequis : le <a class="text-link" href="raspberry.html">guide Pi</a> (étapes 2 à 5) sur chaque Pi,
+        le <a class="text-link" href="proxmox.html">guide Proxmox</a> sur le serveur.</p>
+</section>
+
+<section id="guide" aria-label="Le guide">
+    <div class="guide">
+        <nav class="toc" aria-label="Sommaire du guide">
+            <p class="toc-title">Sommaire</p>
+            <div class="toc-progress"><span id="progress-text">0 / 5 étapes terminées</span><div class="bar"><span id="progress-bar"></span></div></div>
+            <ol>
+                <li><a href="#qui-va-ou">Qui va où</a></li>
+                <li><a href="#inventaire">Décrire les machines</a></li>
+                <li><a href="#installer">Installer chaque machine</a></li>
+                <li><a href="#dns">Deux AdGuard</a></li>
+                <li><a href="#proxmox">Le serveur Proxmox</a></li>
+                <li><a href="#tableau">Le tableau de tout</a></li>
+                <li><a href="#depannage">Dépannage</a></li>
+            </ol>
+            <p class="toc-title"><a href="reference.html">Référence</a></p>
+        </nav>
+
+        <div class="chapters">
+
+<article class="chapter" id="qui-va-ou" data-intro>
+    <span class="chapter-num">00</span>
+    <div class="chapter-head"><small>Vue d'ensemble</small><h2>Qui va où</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">On ne répartit pas au hasard : chaque service va là où il tourne le mieux.</p>
+    </div>
+    <div class="vars-form" data-fields="box,pi,pi2,pve,jf,docker,gw" data-novars>
+        <h3>Tes adresses</h3>
+        <p>Remplis avec les adresses de tes machines : l'arbre, les commandes et le schéma se mettent à jour.
+            Laisse vide pour garder celles du guide. Rien ne quitte ton navigateur.
+            Dans la page, une adresse soulignée en pointillé est celle du guide, en trait plein la tienne.</p>
+        <div class="vars-fields"></div>
+        <button class="vars-reset" type="button">Revenir aux adresses du guide</button>
+    </div>
+    <figure class="figure-schema"><img src="static/assets/schemas/repartition.svg" width="900" height="330" loading="lazy"
+        alt="Schéma : Pi réseau avec AdGuard principal et le VPN, Pi salon avec l'écran, le tableau et l'AdGuard secondaire, serveur Proxmox avec Jellyfin et FileBrowser ; les trois reliés par un switch à la box"></figure>
+    <div class="table-wrap"><table>
+        <thead><tr><th>Service</th><th>Ce qu'il demande</th><th>Va sur</th></tr></thead>
+        <tbody>
+            <tr><td>Jellyfin</td><td>Décoder et convertir la vidéo ; lire le disque des médias</td><td>La machine des médias avec décodage matériel (Quick Sync), sinon le plus de cœurs et de RAM</td></tr>
+            <tr><td>FileBrowser</td><td>Écrire sur le disque des médias</td><td>À côté du disque, avec Jellyfin</td></tr>
+            <tr><td>Tableau</td><td>L'écran HDMI</td><td>La machine de l'écran, sinon la moins chargée</td></tr>
+            <tr><td>AdGuard</td><td>Répondre vite à chaque requête DNS de la maison</td><td>Les deux machines les plus légères : DNS principal et secondaire</td></tr>
+            <tr><td>VPN</td><td>Faire passer le trafic du téléphone</td><td>Une machine légère, celle du DNS principal</td></tr>
+        </tbody>
+    </table></div>
+    <p>Chaque machine fait aussi tourner un petit tableau (profil <code>tableau</code>) ; celui de l'écran les interroge tous.
+        Les services se choisissent machine par machine avec <code>COMPOSE_PROFILES</code> dans <code>.env</code>.</p>
+    <h3>Où vit chaque réglage</h3>
+    <p>Chaque niveau contient le suivant : le réseau, les machines, leur <code>.env</code>, puis les services qu'il allume. Clique une case pour aller à l'étape.</p>
+    <div class="cfg-tree" aria-label="Arbre de la configuration sur plusieurs machines">
+        <ul class="tree-legend" aria-hidden="true">
+            <li><i style="background:#c79a00"></i>Réseau</li><li><i style="background:var(--blue-strong)"></i>Machine</li>
+            <li><i style="background:#8a6cf0"></i>Fichier de réglages</li><li><i style="background:var(--mint-strong)"></i>Service</li>
+        </ul>
+        <ul>
+            <li><a class="node k-net" href="#inventaire"><small>Réseau</small><b>Box · 192.168.1.254 → switch</b>
+                <span class="why">Une adresse fixe par machine (bail DHCP). UDP 51820 redirigé vers le Pi du VPN, rien d'autre.</span></a>
+                <ul>
+                    <li><a class="node k-machine" href="#installer"><small>Machine · légère</small><b>pi-reseau · 192.168.1.87</b>
+                        <span class="why">Toujours allumée, rien de lourd : elle répond au DNS de toute la maison.</span></a>
+                        <ul>
+                            <li><a class="node k-file" href="#installer"><small>.env</small><b>COMPOSE_PROFILES=tableau,adguard,vpn</b>
+                                <span class="why">Allume seulement ces trois services.</span></a>
+                                <ul>
+                                    <li><a class="node k-service" href="#dns"><small>Service</small><b>adguardhome · DNS principal</b><span class="why">Le seul AdGuard qu'on règle.</span></a></li>
+                                    <li><a class="node k-service" href="#proxmox"><small>Service</small><b>wg-easy · VPN</b><span class="why">Reçoit le port 51820 de la box.</span></a></li>
+                                    <li><a class="node k-service" href="#tableau"><small>Service</small><b>tableau · :3001</b><span class="why">Donne la charge de ce Pi au tableau de l'écran.</span></a></li>
+                                </ul></li>
+                        </ul></li>
+                    <li><a class="node k-machine" href="#tableau"><small>Machine · écran HDMI</small><b>pi-salon · 192.168.1.88</b>
+                        <span class="why">Affiche le tableau de toutes les machines ; DNS de secours.</span></a>
+                        <ul>
+                            <li><a class="node k-file" href="#tableau"><small>.env</small><b>COMPOSE_PROFILES=tableau,adguard,adguard-sync</b>
+                                <span class="why">+ MACHINES et les adresses des services installés ailleurs.</span></a>
+                                <ul>
+                                    <li><a class="node k-service" href="#tableau"><small>Service</small><b>tableau · :3001</b><span class="why">Interroge les petits tableaux des autres machines.</span></a></li>
+                                    <li><a class="node k-service" href="#dns"><small>Service</small><b>adguardhome · DNS secondaire</b><span class="why">Prend le relais si pi-reseau s'éteint.</span></a></li>
+                                    <li><a class="node k-service" href="#dns"><small>Service</small><b>adguard-sync</b><span class="why">Recopie le principal toutes les 10 minutes.</span></a></li>
+                                </ul></li>
+                        </ul></li>
+                    <li><a class="node k-machine" href="#proxmox"><small>Machine · calcul</small><b>Serveur Proxmox · 192.168.1.10</b>
+                        <span class="why">Processeur Intel avec Quick Sync et le disque des médias.</span></a>
+                        <ul>
+                            <li><a class="node k-service" href="#proxmox"><small>LXC 101</small><b>Jellyfin · 192.168.1.21</b><span class="why">Convertit la vidéo avec le processeur graphique.</span></a></li>
+                            <li><a class="node k-machine" href="#proxmox"><small>VM 102 · Docker</small><b>192.168.1.30</b><span class="why">FileBrowser (stacks/), Homepage.</span></a>
+                                <ul>
+                                    <li><a class="node k-file" href="#proxmox"><small>raspberry/.env</small><b>COMPOSE_PROFILES=tableau, TABLEAU_PORT=3003</b>
+                                        <span class="why">Le petit tableau du serveur, à côté de Homepage.</span></a></li>
+                                </ul></li>
+                            <li><a class="node k-machine" href="#proxmox"><small>VM 100 · passerelle</small><b>192.168.1.20</b><span class="why">Caddy reste ; wg-easy est retiré, le VPN est sur pi-reseau.</span></a></li>
+                        </ul></li>
+                </ul></li>
+        </ul>
+    </div>
+</article>
+
+<article class="chapter" id="inventaire">
+    <span class="chapter-num">01</span>
+    <div class="chapter-head"><small>Étape 1 · 5 min</small><h2>Décrire les machines</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Une section par machine dans <code>machines.ini</code>, puis le script calcule la répartition. Il ne touche à rien.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Chaque service a un <strong>poids</strong> : Jellyfin pèse lourd (il convertit la vidéo), AdGuard très peu mais doit répondre vite. Le script place d'abord les services exigeants sur la machine qui convient, puis les légers sur les machines les moins chargées.</p></div></div>
+    <ol class="todo">
+        <li>
+            <p><strong>Fixer une IP par machine</strong> : bail DHCP réservé dans la box, comme à l'étape 2 du guide Pi.</p>
+        </li>
+        <li>
+            <p><strong>Remplir l'inventaire.</strong></p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le PC — dans pixobordj/repartition</div>
+<pre>cp machines.example.ini machines.ini &amp;&amp; nano machines.ini</pre></div>
+            <div class="table-wrap"><table>
+                <thead><tr><th>Clé</th><th>Valeur</th></tr></thead>
+                <tbody>
+                    <tr><td><code>ip</code></td><td>Son adresse fixe. Proxmox : la VM docker (102), plus <code>ip_jellyfin</code> (LXC 101) et <code>ip_vpn</code> (passerelle 100).</td></tr>
+                    <tr><td><code>type</code></td><td><code>pi</code>, <code>pc</code> (Linux + Docker) ou <code>proxmox</code></td></tr>
+                    <tr><td><code>coeurs</code>, <code>ram_go</code></td><td>Nombres entiers</td></tr>
+                    <tr><td><code>video</code></td><td><code>oui</code> si Jellyfin peut décoder en matériel (Intel Quick Sync, NVIDIA…)</td></tr>
+                    <tr><td><code>medias</code></td><td><code>oui</code> là où le disque des films est branché</td></tr>
+                    <tr><td><code>ecran</code></td><td><code>oui</code> là où l'écran HDMI est branché</td></tr>
+                </tbody>
+            </table></div>
+        </li>
+        <li>
+            <p><strong>Lancer le calcul.</strong></p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le PC</div>
+<pre>python3 repartir.py machines.ini</pre></div>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Avec l'exemple (deux Pi, un serveur Proxmox) :</p>
+    </div></div>
+    <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sortie (extrait)</div>
+<pre>  jellyfin     → serveur                  décodage vidéo matériel
+  filebrowser  → serveur                  à côté du disque des médias
+  tableau      → pi-salon                 l'écran HDMI y est branché
+  adguard      → pi-reseau, pi-salon      léger et toujours prêt, loin des gros calculs
+  vpn          → pi-reseau                léger ; avec le DNS principal, que le VPN donne aux téléphones</pre></div>
+    <p>Suivent les lignes <code>.env</code> de chaque machine et les réglages communs : on s'en sert aux étapes suivantes.</p>
+</article>
+
+<article class="chapter" id="installer">
+    <span class="chapter-num">02</span>
+    <div class="chapter-head"><small>Étape 2 · 15 min par Pi</small><h2>Installer chaque machine</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Même projet partout ; seul <code>.env</code> change, avec les lignes données par le script.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un même <code>compose.yaml</code> sur toutes les machines : chaque service y porte un <strong>profil</strong>. <code>COMPOSE_PROFILES</code> dans <code>.env</code> dit lesquels allumer ici ; les autres restent éteints.</p></div></div>
+    <ol class="todo">
+        <li>
+            <p><strong>Chaque Pi</strong> : étapes 2, 3 et 5 du <a class="text-link" href="raspberry.html">guide Pi</a>.
+                L'étape 4 (disque des médias) seulement sur la machine <code>medias</code>.</p>
+        </li>
+        <li>
+            <p><strong>Coller les lignes du script</strong> dans le <code>.env</code> de la machine (elles remplacent celles de l'exemple).</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>.env de pi-reseau</div>
+<pre>COMPOSE_PROFILES=tableau,adguard,vpn
+PI_HOST=192.168.1.87</pre></div>
+        </li>
+        <li>
+            <p><strong>Lancer</strong> : seuls les services de <code>COMPOSE_PROFILES</code> démarrent.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur chaque machine</div>
+<pre>docker compose up -d --build
+docker compose ps</pre></div>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Sur pi-reseau : <code>adguardhome</code>, <code>wg-easy</code>, <code>socket-proxy</code> et <code>tableau</code> en <code>running</code>, et rien d'autre.</p>
+    </div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>« no service selected »</strong> ou rien ne démarre : <code>COMPOSE_PROFILES</code> manque dans <code>.env</code>.</li>
+        <li><strong>Un service en trop</strong> : <code>docker compose up -d --remove-orphans</code> ne l'arrête pas, car il est seulement hors profil ;
+            <code>docker stop nom &amp;&amp; docker rm nom</code>.</li>
+    </ul></div></details></div>
+</article>
+
+<article class="chapter" id="dns">
+    <span class="chapter-num">03</span>
+    <div class="chapter-head"><small>Étape 3 · 10 min</small><h2>Deux AdGuard synchronisés</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Deux DNS : si un Pi s'éteint, la maison garde Internet. On ne règle que le principal, la Synchro DNS recopie.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un appareil connaît deux DNS : s'il n'obtient pas de réponse du <strong>principal</strong>, il demande au <strong>secondaire</strong>. Pour que les deux bloquent la même chose, <code>adguard-sync</code> lit les réglages du principal par son API et les écrit dans le secondaire.</p></div></div>
+    <ol class="todo">
+        <li>
+            <p><strong>Le principal</strong> (pi-reseau) : étape 6 du guide Pi, listes de blocage comprises.</p>
+        </li>
+        <li>
+            <p><strong>Le secondaire</strong> (pi-salon) : seulement l'assistant de <code>http://192.168.1.88:3000</code>, avec le
+                <strong>même</strong> identifiant et mot de passe, puis les mêmes <code>ADGUARD_USER</code> / <code>ADGUARD_PASSWORD</code> dans son <code>.env</code>.
+                Son profil <code>adguard-sync</code> recopie le principal toutes les 10 minutes (listes, règles, clients).</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur pi-salon</div>
+<pre>docker compose up -d
+docker compose logs adguard-sync | tail</pre></div>
+        </li>
+        <li>
+            <p><strong>Les appareils</strong> : DNS <code>192.168.1.87</code> puis <code>192.168.1.88</code> en secondaire.
+                Dans wg-easy (étape 10 du guide Pi), le DNS reste <code>192.168.1.87</code>.</p>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>nslookup doubleclick.net 192.168.1.88</code> répond <code>0.0.0.0</code>, comme le principal.</p>
+    </div></div>
+    <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
+        <li><strong>Synchro : 401 ou « unauthorized »</strong> : identifiants différents entre les deux AdGuard ou absents du <code>.env</code> de pi-salon.</li>
+        <li><strong>Synchro : « connection refused »</strong> : <code>ADGUARD_ORIGIN_URL</code> faux, ou le principal est éteint.</li>
+    </ul></div></details></div>
+</article>
+
+<article class="chapter" id="proxmox">
+    <span class="chapter-num">04</span>
+    <div class="chapter-head"><small>Étape 4 · 15 min</small><h2>Le serveur Proxmox</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Le serveur garde Jellyfin (Quick Sync) et FileBrowser comme dans son guide ; il cède le DNS et le VPN aux Pi.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Le <strong>pare-feu</strong> Proxmox décide qui parle à qui. Le LXC Jellyfin est enfermé : il ne peut joindre que les adresses autorisées. Si le DNS part sur les Pi, il faut l'autoriser à les interroger, sinon Jellyfin ne trouve plus rien sur Internet (affiches, métadonnées).</p></div></div>
+    <ol class="todo">
+        <li>
+            <p><strong>Retirer ce qui part sur les Pi</strong>, comme le script l'indique :</p>
+            <ul>
+                <li>AdGuard : supprime le service <code>adguardhome</code> de <code>stacks/infra/compose.yaml</code> (Homepage reste), puis <code>docker compose up -d --remove-orphans</code> dans <code>stacks/infra</code> ;</li>
+                <li>VPN : supprime le service <code>wg-easy</code> du compose de <code>/opt/gateway</code> sur la passerelle (VM 100), puis <code>docker compose up -d --remove-orphans</code> ;
+                    la box redirige UDP 51820 vers <code>192.168.1.87</code>.</li>
+            </ul>
+        </li>
+        <li>
+            <p><strong>Le pare-feu du LXC Jellyfin</strong> n'autorise le DNS que vers la VM docker : dans <code>proxmox/firewall/101.fw</code>,
+                remplace <code>192.168.1.30</code> par les deux Pi dans les règles du port 53, puis recopie-le dans <code>/etc/pve/firewall/</code>.</p>
+        </li>
+        <li>
+            <p><strong>Le petit tableau</strong> sur la VM docker, avec le compose du Pi. Le port 3003 évite Homepage (3001) et 3002.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur la VM docker (102) — dans pixobordj/raspberry</div>
+<pre>cp .env.example .env &amp;&amp; nano .env      <span class="c"># COMPOSE_PROFILES=tableau, PI_HOST=192.168.1.30, TABLEAU_PORT=3003</span>
+docker compose up -d --build</pre></div>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>curl -s http://192.168.1.30:3003/api/system</code> renvoie le processeur et la mémoire de la VM.</p>
+    </div></div>
+    <p>Jellyfin tourne dans un LXC sans Docker : il n'apparaît pas dans les conteneurs du tableau, mais son cadre (films, lectures) marche.</p>
+</article>
+
+<article class="chapter" id="tableau">
+    <span class="chapter-num">05</span>
+    <div class="chapter-head"><small>Étape 5 · 10 min</small><h2>Le tableau de toutes les machines</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Le tableau de l'écran montre les conteneurs et la charge de chaque machine, et les cadres des services installés ailleurs.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Chaque petit tableau publie la santé de sa machine sur <code>/api/system</code> et ses conteneurs sur <code>/api/containers</code>. Le tableau de l'écran les interroge toutes les quelques secondes et assemble le tout ; une machine qui ne répond pas s'affiche « injoignable ».</p></div></div>
+    <ol class="todo">
+        <li>
+            <p><strong>Le .env de la machine de l'écran</strong> : les lignes du script, plus les identifiants des services lointains.</p>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>.env de pi-salon</div>
+<pre>MACHINES=pi-reseau=http://192.168.1.87:3001,serveur=http://192.168.1.30:3003
+ADGUARD_URL=http://192.168.1.87:8082
+JELLYFIN_URL=http://192.168.1.21:8096
+WG_URL=http://192.168.1.87:51821
+JELLYFIN_API_KEY=...      <span class="c"># clé du Jellyfin du serveur</span>
+WG_USER=...               <span class="c"># compte wg-easy de pi-reseau</span>
+WG_PASSWORD=...</pre></div>
+            <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur pi-salon</div>
+<pre>docker compose up -d</pre></div>
+        </li>
+        <li>
+            <p><strong>L'écran</strong> : étape 11 du guide Pi, sur pi-salon.</p>
+        </li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Sur <code>http://192.168.1.88:3001</code>, une ligne par machine sous les disques
+            (processeur, mémoire, température) et les conteneurs de toutes les machines, chacun avec le nom de sa machine.</p>
+    </div></div>
+</article>
+
+<article class="chapter" id="depannage" data-intro>
+    <span class="chapter-num">?</span>
+    <div class="chapter-head"><small>Référence</small><h2>Dépannage</h2></div>
+    <div class="faq">
+        <details><summary>Une machine affiche « injoignable »</summary>
+            <div class="faq-body"><p>Son petit tableau ne répond pas : <code>curl http://IP:PORT/api/system</code> depuis la machine de l'écran,
+                puis <code>docker compose ps</code> sur la machine (profil <code>tableau</code> présent ?).</p></div></details>
+        <details><summary>Après une mise à jour, plus aucun service ne démarre</summary>
+            <div class="faq-body"><p>Les services se choisissent maintenant par profil. Ajoute dans <code>.env</code>
+                <code>COMPOSE_PROFILES=adguard,jellyfin,filebrowser,tableau,vpn</code> (une seule machine : tous), puis <code>docker compose up -d</code>.</p></div></details>
+        <details><summary>Le cadre Jellyfin, AdGuard ou VPN reste vide</summary>
+            <div class="faq-body"><p>L'URL ou les identifiants du service lointain manquent dans le <code>.env</code> de l'écran
+                (<code>JELLYFIN_URL</code> + <code>JELLYFIN_API_KEY</code>, <code>ADGUARD_URL</code> + <code>ADGUARD_*</code>, <code>WG_URL</code> + <code>WG_*</code>).</p></div></details>
+        <details><summary>Le serveur Proxmox est éteint</summary>
+            <div class="faq-body"><p>Plus de films, mais Internet, le blocage des pubs et le VPN continuent : ils sont sur les Pi.</p></div></details>
+    </div>
+</article>
+
+        </div>
+    </div>
+</section>
+
+</main>
+
+
+<footer>
+    <div class="footer-top">
+        <a class="footer-brand" href="https://pixoglace.github.io/">
+            <img src="https://pixoglace.github.io/static/assets/PixoGlace_small.png" alt="" width="56" height="46">
+            <span><strong>PixoGlace</strong><small>Molding pixels into innovation.</small></span>
+        </a>
+        <nav aria-label="Navigation de pied de page">
+            <a href="./">Tous les guides</a>
+            <a href="raspberry.html">Raspberry Pi</a>
+            <a href="reference.html">Référence Pi</a>
+            <a href="plusieurs.html">Plusieurs machines</a>
+            <a href="proxmox.html">PC + Proxmox</a>
+            <a href="https://github.com/PixoGlace" rel="me noopener">GitHub ↗</a>
+        </nav>
+    </div>
+    <div class="footer-bottom">
+        <p>© <span id="current-year">2026</span> PixoGlace · code et guides sous licence <a href="https://github.com/PixoGlace/pixobordj/blob/main/LICENSE">GPL-3.0</a></p>
+        <p>Fait avec curiosité et beaucoup de pixels.</p>
+    </div>
+</footer>
+
+<script src="static/guide.js"></script>
+</body>
+</html>

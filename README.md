@@ -23,6 +23,33 @@ PixoBordj existe en deux versions. Choisis selon ta machine :
 **Pour débuter**, commence par le Raspberry Pi : moins cher, silencieux, et tout ce qu'on y apprend
 (Docker, AdGuard, Jellyfin, WireGuard) sert ensuite sur Proxmox.
 
+## Prérequis pour la production
+
+Pour un lab qui tourne jour et nuit et que la famille utilise, pas seulement pour un essai.
+
+**Réseau et box**
+- l'accès administrateur à la box ;
+- la box sait réserver une adresse (bail DHCP fixe) et rediriger un port (NAT/PAT) ;
+- une vraie IPv4 publique, pas de CGNAT, sinon le VPN est impossible : l'IP WAN de la box doit égaler celle de ifconfig.me ;
+- un câble Ethernet par serveur, jamais le Wi-Fi ; plusieurs machines : un switch Gigabit.
+
+**Matériel**
+- Pi : Raspberry Pi 4 (8 Go), alimentation officielle USB-C 5,1 V 3 A, boîtier ventilé ;
+- Pi : un SSD USB plutôt qu'une carte SD pour le système (elle s'use), un disque USB 3 pour les films ;
+- Proxmox : PC Intel avec Quick Sync, virtualisation (VT-x, VT-d) activée dans le BIOS, 16 Go de RAM, deux disques ;
+- Proxmox : un nom de domaine, et les ports 80 et 443 en plus du 51820 ;
+- conseillé : un onduleur, une coupure de courant peut abîmer les disques.
+
+**Sécurité et entretien**
+- un gestionnaire de mots de passe : un mot de passe long et différent par service ;
+- une copie des films sur un autre disque : le lab ne les sauvegarde pas ;
+- une sauvegarde du dossier du projet après chaque changement ;
+- un quart d'heure par mois pour les mises à jour ;
+- un PC avec un terminal ; aucune connaissance préalable : chaque notion est expliquée.
+
+**Plusieurs machines** (deux Pi, un PC) : [repartition/README.md](repartition/README.md)
+([page web](docs/plusieurs.html)) met chaque service là où il tourne le mieux, Jellyfin sur le PC, le DNS sur un Pi.
+
 ## Contenu du projet
 
 ```
@@ -36,6 +63,7 @@ pixobordj/
 ├── gateway/            VM 100 : Caddy, CrowdSec, wg-easy, DDNS
 ├── jellyfin-lxc/       installation de Jellyfin dans le LXC 101
 ├── stacks/             VM 102 : toutes les stacks Docker (+ prieres, partagée avec le Pi)
+├── repartition/        plusieurs machines : repartir.py dit quel service lancer sur quelle machine
 └── docs/               site du tutoriel (GitHub Pages)
 ```
 

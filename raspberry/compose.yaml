@@ -8,6 +8,10 @@
 #    - WireGuard    : VPN pour accéder à tout depuis ailleurs (wg-easy :51821)
 #  Réglages : .env (copie de .env.example)
 #  Démarrer / appliquer : docker compose up -d
+#
+#  Chaque service a son profil : COMPOSE_PROFILES (dans .env) choisit ceux
+#  qui tournent sur cette machine. Une seule machine : tous. Plusieurs
+#  machines : repartition/repartir.py dit quoi mettre sur chacune.
 # =====================================================================
 name: pixobordj-pi
 
@@ -28,6 +32,7 @@ services:
   adguardhome:
     image: adguard/adguardhome:latest
     container_name: adguardhome
+    profiles: [adguard]
     ports:
       - "53:53/tcp"
       - "53:53/udp"
@@ -46,6 +51,7 @@ services:
   jellyfin:
     image: jellyfin/jellyfin:latest
     container_name: jellyfin
+    profiles: [jellyfin]
     user: "${PUID}:${PGID}"
     ports:
       - "8096:8096"                     # interface + applis
@@ -56,13 +62,13 @@ services:
     volumes:
       - ./jellyfin/config:/config
       - ./jellyfin/cache:/cache
-      - ${MEDIA_PATH}:/media:ro         # films, series, musique (lecture seule)
+      - ${MEDIA_PATH:-/srv}:/media:ro         # films, series, musique (lecture seule)
     logging: *logging
     restart: unless-stopped
 
   # -------------------------------------------------------------------
   #  PRIÈRES — même code que stacks/prieres (rien n'est dupliqué)
-  #  Optionnel : ne démarre qu'avec COMPOSE_PROFILES=prieres dans .env
+  #  Optionnel : ne démarre qu'avec « prieres » dans COMPOSE_PROFILES (.env)
   # -------------------------------------------------------------------
   prieres:
     extends:
@@ -76,21 +82,25 @@ services:
     logging: *logging
 
   # -------------------------------------------------------------------
-  #  FILEBROWSER — ajouter / ranger les médias depuis le navigateur
-  #  Mot de passe "admin" : docker logs filebrowser → "randomly generated password"
+  #  FILEBROWSER QUANTUM — ajouter / ranger les médias depuis le navigateur
+  #  (fork maintenu de FileBrowser, archivé en 2026). Réglages : filebrowser.yaml
+  #  Mot de passe "admin" : docker logs filebrowser → "initial admin password"
+  #  Image slim : sans FFmpeg (pas de miniatures vidéo), plus légère pour le Pi
   # -------------------------------------------------------------------
   filebrowser:
-    image: filebrowser/filebrowser:latest
+    image: gtstef/filebrowser:stable-slim
     container_name: filebrowser
+    profiles: [filebrowser]
     user: "${PUID}:${PGID}"
     ports:
       - "8083:80"
     environment:
       - TZ=${TZ}
+      - FILEBROWSER_CONFIG=/home/filebrowser/config.yaml
     volumes:
-      - ${MEDIA_PATH}:/srv
-      - ./filebrowser/database:/database
-      - ./filebrowser/config:/config
+      - ${MEDIA_PATH:-/srv}:/srv
+      - ./filebrowser.yaml:/home/filebrowser/config.yaml:ro
+      - ./filebrowser/data:/home/filebrowser/data   # comptes, liens de partage (SQLite)
     logging: *logging
     restart: unless-stopped
 
@@ -104,8 +114,9 @@ services:
     build: ./tableau
     image: pixobordj/tableau:latest
     container_name: tableau
+    profiles: [tableau]
     ports:
-      - "3001:8000"
+      - "${TABLEAU_PORT:-3001}:8000"
     environment:
       - TZ=${TZ}
       - COMPOSE_PROFILES=${COMPOSE_PROFILES:-}   # contient "prieres" → cadre des prières affiché
@@ -118,10 +129,17 @@ services:
       - JELLYFIN_API_KEY=${JELLYFIN_API_KEY:-}
       - WG_USER=${WG_USER:-}
       - WG_PASSWORD=${WG_PASSWORD:-}
+      # Autres machines (plusieurs machines) : nom=http://IP:port de leur tableau, séparés par des virgules
+      - MACHINES=${MACHINES:-}
+      # Services sur une autre machine : leur adresse (sinon, ceux de cette machine)
+      - ADGUARD_URL=${ADGUARD_URL:-http://adguardhome:80}
+      - JELLYFIN_URL=${JELLYFIN_URL:-http://jellyfin:8096}
+      - WG_URL=${WG_URL:-http://host.docker.internal:51821}
+      - PRIERES_URL=${PRIERES_URL:-http://prieres:8000}
     volumes:
       - /proc:/host/proc:ro                 # débit réseau du Pi (lecture seule)
       - /etc/hostname:/host/hostname:ro     # nom du Pi + remplissage du disque système
-      - ${MEDIA_PATH}:/media:ro             # remplissage du disque des médias
+      - ${MEDIA_PATH:-/srv}:/media:ro       # remplissage du disque des médias (sans disque : ignoré)
       - ../animation:/app/animation:ro      # logo, mascotte et personnage de la page
     extra_hosts:
       - host.docker.internal:host-gateway   # pour lire wg-easy (sur son propre réseau, port 51821)
@@ -143,6 +161,7 @@ services:
   wg-easy:
     image: ghcr.io/wg-easy/wg-easy:15
     container_name: wg-easy
+    profiles: [vpn]
     # Noyau Raspberry Pi récent (6.18) : plus d'iptables "legacy", seulement nftables.
     # L'image choisit legacy par défaut → on la bascule sur les commandes -nft, puis démarrage normal.
     entrypoint:
@@ -184,10 +203,34 @@ services:
   socket-proxy:
     image: tecnativa/docker-socket-proxy:latest
     container_name: socket-proxy
+    profiles: [tableau]
     environment:
       - CONTAINERS=1                        # tout le reste (POST, images, exec…) reste interdit
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    logging: *logging
+    restart: unless-stopped
+
+  # -------------------------------------------------------------------
+  #  ADGUARD-SYNC — plusieurs machines : recopie les réglages du 1er AdGuard
+  #  (ORIGIN) sur celui de cette machine (REPLICA), toutes les 10 minutes.
+  #  Outil local (aucun service extérieur), sans interface web (API_PORT=0).
+  # -------------------------------------------------------------------
+  adguard-sync:
+    image: ghcr.io/bakito/adguardhome-sync:latest
+    container_name: adguard-sync
+    profiles: [adguard-sync]
+    command: run
+    environment:
+      - ORIGIN_URL=${ADGUARD_ORIGIN_URL:-}
+      - ORIGIN_USERNAME=${ADGUARD_USER:-}
+      - ORIGIN_PASSWORD=${ADGUARD_PASSWORD:-}
+      - REPLICA1_URL=http://${PI_HOST}:8082
+      - REPLICA1_USERNAME=${ADGUARD_USER:-}
+      - REPLICA1_PASSWORD=${ADGUARD_PASSWORD:-}
+      - CRON=*/10 * * * *
+      - RUN_ON_START=true
+      - API_PORT=0
     logging: *logging
     restart: unless-stopped
 

@@ -41,7 +41,7 @@ BASE = (sys.argv[1] if len(sys.argv) > 1 else "http://localhost:3001").rstrip("/
 LOCAL = urlparse(BASE).hostname in ("localhost", "127.0.0.1", "::1")
 
 # Secondes entre deux lectures de chaque source
-TTL = {"meta": 3600, "system": 2, "containers": 15, "prayers": 60, "weather": 900,
+TTL = {"meta": 3600, "system": 2, "containers": 15, "machines": 5, "prayers": 60, "weather": 900,
        "adguard": 60, "jellyfin": 10, "vpn": 30, "calendar": 600}
 HISTORY = 300                 # 300 lectures × 2 s = les 10 dernières minutes sur les courbes
 
@@ -356,12 +356,13 @@ def weather_block(w: dict, rows: int) -> Panel:
     return card("Météo", t, subtitle="pluie")
 
 
-def system_block(s: dict, rows: int) -> Panel:
-    """rows : lignes disponibles dans le panneau ; les courbes prennent tout ce qui reste."""
+def system_block(s: dict, rows: int, machines: list[dict] = ()) -> Panel:
+    """rows : lignes disponibles dans le panneau ; les courbes prennent tout ce qui reste.
+    machines : les autres machines (plusieurs machines), une ligne chacune."""
     if err := problem(s):
         return card("Système", err)
     disks = s.get("disks", [])
-    fixed = 8 + len(disks) - (0 if s.get("net") else 2)       # tout sauf les courbes
+    fixed = 8 + len(disks) + len(machines) - (0 if s.get("net") else 2)       # tout sauf les courbes
     charts = max(4, rows - fixed)
     cpu_h, net_h = (charts - charts // 2, charts // 2) if s.get("net") else (charts, 0)
 
@@ -392,6 +393,14 @@ def system_block(s: dict, rows: int) -> Panel:
                                 (f"{pct:.0f} %" + (" ▲" if pct >= 85 else ""), AMBER if pct >= 85 else TEXT)))
     days, rest = divmod(int(s["uptime"]), 86400)
     t.add_row(Text("Allumé", style=MUTED), f"{days} j {rest // 3600} h")
+    for m in machines:
+        if "cpu" not in m:
+            t.add_row(Text(m["name"], style=MUTED), Text("injoignable", style=RED))
+            continue
+        temp = f" · {m['temp']:.0f} °C" if m.get("temp") is not None else ""
+        t.add_row(Text(m["name"], style=MUTED),
+                  Text.assemble((f"{m['cpu']:.0f} %", level(m["cpu"], 50, 80)),
+                                (f" · {num(m['mem_used'] / 2**30)}/{num(m['mem_total'] / 2**30)} Go{temp}", MUTED)))
     return card("Système", *body, t)
 
 
@@ -403,17 +412,18 @@ def containers_block(c: dict, rows: int, wide: bool = True) -> Panel:
     good = sorted((i for i in items if i not in bad), key=lambda i: i["name"])
     shown = bad + good
     if len(shown) > rows:                       # pas la place : les pannes, puis les plus gourmands
-        keep = {i["name"] for i in (bad + sorted(good, key=lambda i: -(i.get("mem") or 0)))[:max(0, rows - 1)]}
-        shown = [i for i in shown if i["name"] in keep]     # la dernière ligne : « + N autres »
+        keep = {id(i) for i in (bad + sorted(good, key=lambda i: -(i.get("mem") or 0)))[:max(0, rows - 1)]}
+        shown = [i for i in shown if id(i) in keep]         # la dernière ligne : « + N autres »
     t = grid(None, 5, 6, 7) if wide else grid(None, 6, 7)    # étroit : on sacrifie « depuis » aux noms
     for i in shown:
+        host = (f" {i['host']}", FAINT) if i.get("host") else ""          # plusieurs machines : où il tourne
         if i in bad:
-            t.add_row(Text.assemble(("● ", RED), (i["name"], RED)), *[""] * (2 if wide else 1),
+            t.add_row(Text.assemble(("● ", RED), (i["name"], RED), host), *[""] * (2 if wide else 1),
                       Text(i["health"] or i["state"], style=RED))
             continue
         cpu = i.get("cpu")
         since = [Text(i.get("since") or "", style=FAINT)] if wide else []
-        t.add_row(Text.assemble(("● ", AMBER if i["health"] == "starting" else GREEN), (i["name"], TEXT)), *since,
+        t.add_row(Text.assemble(("● ", AMBER if i["health"] == "starting" else GREEN), (i["name"], TEXT), host), *since,
                   Text("—" if cpu is None else f"{num(cpu)} %", style=level(cpu or 0, 5, 50) if cpu else FAINT),
                   Text(f"{(i.get('mem') or 0) / 2**20:.0f} Mo" if i.get("mem") else "—", style=MUTED))
     rest = len(items) - len(shown)
@@ -581,7 +591,7 @@ def render(d: dict, now: datetime, width: int = 133, height: int = 38, art: tupl
     cal = d.get("calendar", {})
     cal_h = 3 + len(cal["weeks"]) if "weeks" in cal else 3
     mid = Layout(name="mid", ratio=5)
-    mid.split_column(Layout(system_block(d["system"], body_h - cal_h - 2)), Layout(calendar_block(cal), size=cal_h))
+    mid.split_column(Layout(system_block(d["system"], body_h - cal_h - 2, d.get("machines", {}).get("items", []))), Layout(calendar_block(cal), size=cal_h))
 
     # Droite : état du homelab, conteneurs, Jellyfin et VPN à leur taille, AdGuard prend le reste
     st = d.get("etat")

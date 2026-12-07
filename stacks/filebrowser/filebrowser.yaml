@@ -1,0 +1,12 @@
+# FileBrowser Quantum — réglages (monté en lecture seule dans le conteneur)
+# Doc : https://filebrowserquantum.com/en/docs/configuration/
+server:
+  sources:
+    - path: "/srv"          # le drive, avec les médias dans media/
+      name: "Drive"
+      config:
+        defaultEnabled: true   # visible par tous les comptes
+http:
+  # Adresse écrite dans les liens de partage (site "partage" du Caddyfile).
+  # Seul /public/* est ouvert sur Internet ; le reste reste à la maison / au VPN.
+  externalUrl: "https://partage.${DOMAIN}"

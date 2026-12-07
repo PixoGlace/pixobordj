@@ -152,6 +152,18 @@ def test_sans_prieres():
     assert "Mar. 1 déc. 2026" in out and "Bruine" in out        # date sans l'app prières, météo à gauche
 
 
+def test_plusieurs_machines():
+    items = DATA["containers"]["items"][:2] + [
+        {"name": "jellyfin", "host": "serveur", "state": "running", "health": None, "since": "2 j", "cpu": 30.0, "mem": 900 << 20},
+        {"name": "pi-reseau", "host": "pi-reseau", "state": "injoignable", "health": None, "since": None, "cpu": None, "mem": None}]
+    data = dict(DATA, containers={"items": items}, machines={"items": [
+        {"name": "serveur", "cpu": 42.0, "mem_used": 6 << 30, "mem_total": 32 << 30, "temp": 51.0},
+        {"name": "pi-reseau", "error": "URLError"}]})
+    out = screen(data, 170, 50)
+    assert "jellyfin serveur" in out and "injoignable" in out        # conteneur distant, machine éteinte
+    assert "42 % · 6,0/32,0 Go · 51 °C" in out
+
+
 def test_big():
     assert terminal.big("1") == ["▀█ ", " █ ", "▀▀▀"]
     assert len(terminal.big("15:44")[0]) == 4 * 3 + 1 + 4      # 4 chiffres, 1 deux-points, 4 espaces
@@ -178,6 +190,7 @@ if __name__ == "__main__":
     test_sprites_dans_les_zones_reservees()
     test_etat_depuis_l_api()
     test_sans_prieres()
+    test_plusieurs_machines()
     test_big()
     test_countdown_et_resample()
     test_size()

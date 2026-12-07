@@ -1,7 +1,8 @@
 # =====================================================================
-#  FILEBROWSER — drive / partage de fichiers — http://IP:8083
+#  FILEBROWSER QUANTUM — drive / partage de fichiers — http://IP:8083
+#  (fork maintenu de FileBrowser, archivé en 2026). Réglages : filebrowser.yaml
 #  Mot de passe "admin" généré au 1er démarrage :
-#    docker logs filebrowser   → cherche "randomly generated password"
+#    docker logs filebrowser 2>&1 | grep -i "initial admin password"
 #  Partager avec quelqu'un hors VPN : active le site "partage" dans le
 #  Caddyfile de la passerelle (voir proxmox/README.md, étape 12)
 # =====================================================================
@@ -9,16 +10,18 @@ name: filebrowser
 
 services:
   filebrowser:
-    image: filebrowser/filebrowser:latest
+    image: gtstef/filebrowser:stable
     container_name: filebrowser
     user: "${PUID}:${PGID}"
     ports:
       - "8083:80"
     environment:
       - TZ=${TZ}
+      - DOMAIN=${DOMAIN}                  # adresse des liens de partage (filebrowser.yaml)
+      - FILEBROWSER_CONFIG=/home/filebrowser/config.yaml
     volumes:
       - ${DRIVE_PATH}:/srv              # racine du drive
       - ${MEDIA_PATH}:/srv/media        # accès aux vidéos (ajout / partage)
-      - ./database:/database
-      - ./config:/config
+      - ./filebrowser.yaml:/home/filebrowser/config.yaml:ro
+      - ./data:/home/filebrowser/data   # comptes, liens de partage (SQLite)
     restart: unless-stopped

@@ -41,6 +41,8 @@
     <nav aria-label="Navigation principale">
         <a href="raspberry.html">Raspberry Pi</a>
         <a href="proxmox.html">PC + Proxmox</a>
+        <a href="plusieurs.html">Plusieurs machines</a>
+        <a href="#prerequis">Prérequis</a>
         <a href="#comparer">Comparer</a>
         <a href="https://pixoglace.github.io/">Projets PixoGlace</a>
     </nav>
@@ -101,10 +103,49 @@
     </article>
 </section>
 
+<section class="hub-section" id="prerequis" aria-labelledby="prereq-title">
+    <p class="kicker">Avant de te lancer</p>
+    <h2 id="prereq-title">Prérequis pour la production</h2>
+    <p>Pour un lab qui tourne jour et nuit et que la famille utilise, pas seulement pour un essai. Coche tout avant de commencer.</p>
+    <div class="prod-grid">
+        <aside class="prereq" aria-labelledby="pr-reseau">
+            <h3 id="pr-reseau">Réseau et box</h3>
+            <ul>
+                <li><span>L'accès administrateur à la box (mot de passe de l'interface)</span></li>
+                <li><span>La box sait réserver une adresse (bail DHCP fixe) et rediriger un port (NAT/PAT)</span></li>
+                <li><span>Une vraie IPv4 publique, pas de CGNAT : sinon le VPN est impossible. L'IP WAN de la box doit égaler celle de ifconfig.me</span></li>
+                <li><span>Un câble Ethernet par serveur, jamais le Wi-Fi</span></li>
+                <li><span>Plusieurs machines : un switch Gigabit</span></li>
+            </ul>
+        </aside>
+        <aside class="prereq" aria-labelledby="pr-materiel">
+            <h3 id="pr-materiel">Matériel</h3>
+            <ul>
+                <li><span><strong>Pi</strong> : Raspberry Pi 4 (8 Go), alimentation officielle USB-C 5,1 V 3 A, boîtier ventilé</span></li>
+                <li><span><strong>Pi</strong> : un SSD USB plutôt qu'une carte SD pour le système (elle s'use), un disque USB 3 pour les films</span></li>
+                <li><span><strong>Proxmox</strong> : PC Intel avec Quick Sync, virtualisation (VT-x, VT-d) activée dans le BIOS, 16 Go de RAM, deux disques</span></li>
+                <li><span><strong>Proxmox</strong> : un nom de domaine, et les ports 80 et 443 en plus du 51820</span></li>
+                <li><span>Conseillé : un onduleur, une coupure de courant peut abîmer les disques</span></li>
+            </ul>
+        </aside>
+        <aside class="prereq" aria-labelledby="pr-exploit">
+            <h3 id="pr-exploit">Sécurité et entretien</h3>
+            <ul>
+                <li><span>Un gestionnaire de mots de passe : un mot de passe long et différent par service</span></li>
+                <li><span>Une copie des films sur un autre disque : le lab ne les sauvegarde pas</span></li>
+                <li><span>Une sauvegarde du dossier du projet après chaque changement (<a href="reference.html#quotidien">Référence</a>)</span></li>
+                <li><span>Un quart d'heure par mois pour les mises à jour</span></li>
+                <li><span>Un PC avec un terminal pour l'installation ; aucune connaissance préalable : chaque notion est expliquée</span></li>
+            </ul>
+        </aside>
+    </div>
+</section>
+
 <section class="hub-section" id="comparer" aria-labelledby="compare-title">
     <p class="kicker">Comparer</p>
     <h2 id="compare-title">Lequel choisir ?</h2>
-    <p>Tu débutes : prends le Raspberry Pi. Tout ce qu'on y apprend (Docker, AdGuard, Jellyfin, WireGuard) sert ensuite sur Proxmox.</p>
+    <p>Tu débutes : prends le Raspberry Pi. Tout ce qu'on y apprend (Docker, AdGuard, Jellyfin, WireGuard) sert ensuite sur Proxmox.
+        Tu as plusieurs machines (deux Pi, un PC) : le guide <a class="text-link" href="plusieurs.html">Plusieurs machines</a> met chaque service là où il tourne le mieux.</p>
     <div class="table-wrap"><table>
         <thead><tr><th></th><th>Raspberry Pi 4</th><th>PC + Proxmox</th></tr></thead>
         <tbody>

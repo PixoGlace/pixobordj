@@ -63,14 +63,14 @@ vault.mondomaine.fr {
 }
 
 # ---------------------------------------------------------------------
-#  OPTIONNEL — partage de fichiers public (FileBrowser)
+#  OPTIONNEL — partage de fichiers public (FileBrowser Quantum)
 #  Seuls les liens de partage sont publics ; la page de connexion
 #  et le reste de FileBrowser restent réservés à la maison / au VPN.
 #  Décommente pour activer, puis : sudo systemctl reload caddy
 # ---------------------------------------------------------------------
 # partage.mondomaine.fr {
 # 	import securite
-# 	@public path /share/* /api/public/* /static/*
+# 	@public path /public/*
 # 	handle @public {
 # 		reverse_proxy 192.168.1.30:8083
 # 	}

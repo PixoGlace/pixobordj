@@ -1,0 +1,8 @@
+# FileBrowser Quantum — réglages (monté en lecture seule dans le conteneur)
+# Doc : https://filebrowserquantum.com/en/docs/configuration/
+server:
+  sources:
+    - path: "/srv"          # le disque des médias (MEDIA_PATH dans .env)
+      name: "Médias"
+      config:
+        defaultEnabled: true   # visible par tous les comptes

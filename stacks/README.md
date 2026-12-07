@@ -13,7 +13,7 @@
 ├── audio/              ← AirPlay (Shairport-sync)
 ├── affine/             ← AFFiNE + Postgres + Redis
 ├── vaultwarden/
-├── filebrowser/
+├── filebrowser/        ← FileBrowser Quantum (réglages : filebrowser.yaml)
 ├── prieres/            ← ton API d'horaires de prière (Python, construite ici)
 └── kopia/
 ```

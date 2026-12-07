@@ -18,6 +18,112 @@ toggle?.addEventListener("click", () => {
     applyTheme(next);
 });
 
+// Tes adresses : chaque IP du guide est remplacée par la tienne, partout (gardé dans ce navigateur seulement)
+const FIELDS = {   // clé : [libellé, valeur du guide, où la trouver]
+    box: ["Box", "192.168.1.254", "Passerelle par défaut du PC : ipconfig (Windows), ip route (Linux), netstat -rn (macOS)."],
+    pi: ["Raspberry Pi", "192.168.1.87", "L'adresse réservée au Pi dans la box (étape Installer le système)."],
+    pi2: ["Deuxième Pi (écran)", "192.168.1.88", "L'adresse réservée au Pi de l'écran."],
+    pve: ["Hôte Proxmox", "192.168.1.10", "L'adresse donnée à Proxmox à l'installation (interface :8006)."],
+    gw: ["Passerelle · VM 100", "192.168.1.20", "Caddy, CrowdSec, wg-easy."],
+    jf: ["Jellyfin · LXC 101", "192.168.1.21", "Le conteneur Jellyfin du serveur."],
+    docker: ["Docker · VM 102", "192.168.1.30", "La VM des stacks Docker."],
+};
+const LITERAL = { "192.168.1.1": "box" };   // le guide Proxmox écrit la box en .1
+Object.entries(FIELDS).forEach(([k, f]) => { LITERAL[f[1]] = k; });
+const VKEY = "pixobordj-adresses";
+const IPV4 = /^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$/;
+const SVGNS = "http://www.w3.org/2000/svg";
+let mine = {};
+try { mine = JSON.parse(localStorage.getItem(VKEY) || "{}"); } catch (e) {}
+const value = (k) => mine[k] || FIELDS[k][1];
+
+function markAddresses(scope) {
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, {
+        acceptNode: (n) => !n.parentElement.closest("[data-novars], script, style, title, .vars-form, .var")
+            && /192\.168\.1\.\d/.test(n.data) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT,
+    });
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => {
+        const svg = n.parentElement.namespaceURI === SVGNS;
+        const frag = document.createDocumentFragment();
+        let last = 0;
+        n.data.replace(/192\.168\.1\.(\d{1,3})(?!\d)/g, (ip, host, at) => {
+            frag.append(n.data.slice(last, at));
+            const el = svg ? document.createElementNS(SVGNS, "tspan") : document.createElement("span");
+            el.setAttribute("class", "var");
+            if (LITERAL[ip]) el.setAttribute("data-var", LITERAL[ip]);
+            else el.setAttribute("data-host", host);      // autre adresse du réseau : suit le réseau de la box
+            el.textContent = ip;
+            frag.append(el);
+            last = at + ip.length;
+            return ip;
+        });
+        frag.append(n.data.slice(last));
+        n.replaceWith(frag);
+    });
+}
+
+function renderAddresses() {
+    const net = value("box").split(".").slice(0, 3).join(".");
+    document.querySelectorAll("[data-var]").forEach((el) => {
+        el.textContent = value(el.getAttribute("data-var"));
+        el.classList.toggle("is-mine", Boolean(mine[el.getAttribute("data-var")]));
+    });
+    document.querySelectorAll("[data-host]").forEach((el) => {
+        el.textContent = `${net}.${el.getAttribute("data-host")}`;
+        el.classList.toggle("is-mine", Boolean(mine.box));
+    });
+}
+
+document.querySelectorAll(".vars-form").forEach((form) => {
+    const grid = form.querySelector(".vars-fields");
+    form.dataset.fields.split(",").forEach((k) => {
+        const [label, def, hint] = FIELDS[k];
+        const field = document.createElement("div");
+        field.className = "var-field";
+        field.innerHTML = `<label for="var-${k}">${label}</label>
+            <input id="var-${k}" data-key="${k}" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="${def}" aria-describedby="hint-${k}">
+            <small id="hint-${k}">${hint}</small>`;
+        const input = field.querySelector("input");
+        input.value = mine[k] || "";
+        input.addEventListener("input", () => {
+            const v = input.value.trim();
+            const ok = !v || IPV4.test(v);
+            input.setAttribute("aria-invalid", String(!ok));
+            if (!ok) return;
+            if (v) mine[k] = v; else delete mine[k];
+            try { localStorage.setItem(VKEY, JSON.stringify(mine)); } catch (e) {}
+            renderAddresses();
+        });
+        grid.append(field);
+    });
+    form.querySelector(".vars-reset")?.addEventListener("click", () => {
+        mine = {};
+        try { localStorage.removeItem(VKEY); } catch (e) {}
+        form.querySelectorAll("input").forEach((i) => { i.value = ""; i.removeAttribute("aria-invalid"); });
+        renderAddresses();
+    });
+});
+
+const main = document.querySelector("main");
+if (main) { markAddresses(main); renderAddresses(); }
+
+// Schémas : intégrés dans la page pour que leurs adresses suivent aussi (en file://, l'image reste telle quelle)
+document.querySelectorAll(".figure-schema img").forEach(async (img) => {
+    try {
+        const res = await fetch(img.src);
+        if (!res.ok) return;
+        const svg = new DOMParser().parseFromString(await res.text(), "image/svg+xml").documentElement;
+        if (svg.nodeName !== "svg") return;
+        svg.setAttribute("aria-label", img.alt);
+        svg.removeAttribute("width"); svg.removeAttribute("height");
+        img.replaceWith(svg);
+        markAddresses(svg);
+        renderAddresses();
+    } catch (e) {}
+});
+
 // Bouton « Copier » sur chaque bloc de commandes (sans les commentaires)
 document.querySelectorAll(".terminal-card").forEach((card) => {
     const button = document.createElement("button");
@@ -65,6 +171,7 @@ function refresh() {
             bubble.innerHTML = ok ? "Bien joué, étape terminée ! On passe à la suite ?" : bubble.dataset.text;
         }
     });
+    renderAddresses();   // une bulle restaurée garde l'adresse affichée au moment de la copie
     const n = steps.filter((ch) => done.includes(ch.id)).length;
     const text = document.querySelector("#progress-text");
     if (text) text.textContent = `${n} / ${steps.length} étapes terminées`;

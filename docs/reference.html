@@ -125,6 +125,7 @@
     <div class="table-wrap"><table>
         <thead><tr><th>Variable</th><th>Rôle</th></tr></thead>
         <tbody>
+            <tr><td><code>COMPOSE_PROFILES</code></td><td>Services lancés sur cette machine : <code>adguard,jellyfin,filebrowser,tableau,vpn</code> (tous).</td></tr>
             <tr><td><code>PUID</code> / <code>PGID</code></td><td>Ton utilisateur (commande <code>id</code>, en général 1000).</td></tr>
             <tr><td><code>PI_HOST</code></td><td>IP du Pi, <code>192.168.1.87</code>.</td></tr>
             <tr><td><code>MEDIA_PATH</code></td><td>Dossier des médias, <code>/mnt/data/media</code>.</td></tr>
@@ -135,6 +136,8 @@
             <tr><td><code>WG_USER</code> / <code>WG_PASSWORD</code></td><td>Compte admin de wg-easy (sans double authentification).</td></tr>
         </tbody>
     </table></div>
+    <p>Plusieurs machines (vides sur une seule) : <code>TABLEAU_PORT</code>, <code>MACHINES</code>, <code>ADGUARD_URL</code>, <code>JELLYFIN_URL</code>,
+        <code>WG_URL</code>, <code>ADGUARD_ORIGIN_URL</code>. Le script de <a href="plusieurs.html">Plusieurs machines</a> les donne.</p>
 </article>
 
 <article class="chapter" id="adguard" data-intro>
@@ -301,6 +304,18 @@ find . -mindepth 1 -type d -empty -delete            <span class="c"># dossiers 
         <details><summary>Le VPN se connecte mais rien ne s'ouvre</summary>
             <div class="faq-body"><p>Vérifie la redirection 51820/UDP, que <span class="ui">Host</span> est l'IP WAN actuelle et que <span class="ui">Allowed IPs</span> vaut <code>192.168.1.0/24</code>.
                 Dans l'appli WireGuard, « Données reçues » doit augmenter.</p></div></details>
+        <details><summary>Après une mise à jour, plus aucun service ne démarre</summary>
+            <div class="faq-body"><p>Les services se choisissent par profil : ajoute <code>COMPOSE_PROFILES=adguard,jellyfin,filebrowser,tableau,vpn</code>
+                dans <code>.env</code>, puis <code>docker compose up -d</code>.</p></div></details>
+        <details><summary>Après une mise à jour, FileBrowser redemande un mot de passe</summary>
+            <div class="faq-body"><p>Le projet est passé à <strong>FileBrowser Quantum</strong> : l'original est archivé et ne reçoit plus de correctifs de sécurité.
+                Les fichiers ne bougent pas, mais les comptes et les liens de partage sont à refaire. Recopie <code>compose.yaml</code> et <code>filebrowser.yaml</code>, puis :</p>
+                <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi, dans /opt/pixobordj/raspberry</div>
+<pre>mkdir -p filebrowser/data
+docker compose up -d filebrowser
+docker logs filebrowser 2&gt;&amp;1 | grep -i "initial admin password"
+rm -rf filebrowser/database filebrowser/config   <span class="c"># anciens réglages, une fois connecté</span></pre></div>
+                <p>Ensuite, comme à l'<a href="raspberry.html#filebrowser">étape 8</a>. Sur le serveur Proxmox : <code>stacks/filebrowser/</code>, <code>./pixobordj.sh setup</code> puis <code>./pixobordj.sh up filebrowser</code>.</p></div></details>
         <details><summary>Le Pi chauffe (plus de 80 °C)</summary>
             <div class="faq-body"><p>Ajoute un ventilateur ou un radiateur. <code>vcgencmd get_throttled</code> doit répondre <code>0x0</code>.</p></div></details>
     </div>
@@ -323,6 +338,7 @@ find . -mindepth 1 -type d -empty -delete            <span class="c"># dossiers 
             <a href="./">Tous les guides</a>
             <a href="raspberry.html">Raspberry Pi</a>
             <a href="reference.html">Référence Pi</a>
+            <a href="plusieurs.html">Plusieurs machines</a>
             <a href="proxmox.html">PC + Proxmox</a>
             <a href="https://github.com/PixoGlace" rel="me noopener">GitHub ↗</a>
         </nav>

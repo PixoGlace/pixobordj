@@ -72,6 +72,8 @@ cmd_setup() {
     ln -sfn ../global.env "$target"
     echo "  $s/.env → ../global.env"
   done
+  # dossiers de données des conteneurs non-root : créés par toi, sinon Docker les crée en root
+  mkdir -p "$STACKS_DIR/filebrowser/data"
   info "Liens créés."
 }
 

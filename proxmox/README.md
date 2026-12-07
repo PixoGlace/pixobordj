@@ -93,10 +93,32 @@ Réserve ces IP dans la box (ou mets-les hors de la plage DHCP).
 
 ---
 
+### Où vit chaque réglage
+
+Comme un schéma réseau, mais pour la configuration : chaque niveau contient le suivant. Sur le
+[site](../docs/proxmox.html), un formulaire remplace les adresses par les tiennes dans toute la page.
+
+```
+Box 192.168.1.1                        80, 443, 51820/UDP → passerelle                          (étape 3)
+└── Proxmox 192.168.1.10 (:8006)       héberge les VM, leurs disques et leurs sauvegardes       (étapes 4-5)
+    ├── /etc/pve/firewall/*.fw         qui peut parler à qui (copiés de proxmox/firewall/)      (étape 10)
+    ├── VM 100 passerelle 192.168.1.20 seule porte d'entrée depuis Internet                     (étape 6)
+    │   ├── /etc/caddy/Caddyfile       domaine → service, HTTPS automatique ; CrowdSec bannit
+    │   └── /opt/gateway/compose.yaml  wg-easy (VPN), ddns-updater
+    ├── LXC 101 Jellyfin 192.168.1.21  Quick Sync ; isolé, ne joint rien dans la maison         (étape 7)
+    └── VM 102 Docker 192.168.1.30     tous les autres services                                 (étapes 8-9)
+        └── /opt/stacks/global.env     TES réglages, pour toutes les stacks (pixobordj.sh)
+            ├── infra                  adguardhome, homepage :3001
+            ├── vaultwarden, affine, filebrowser, kopia, dockge
+            └── youtube :3002, audio   Invidious, AirPlay vers le DAC USB
+```
+
 ## 1. Matériel et vérification de la connexion
 
 Configuration de référence : **Intel i5-7500, 16 Go de RAM, un disque de 500 Go et un de 1 To**.
 Un processeur Intel avec graphique intégré (Quick Sync) permet à Jellyfin de convertir les vidéos sans effort.
+
+> **Comprendre.** Le **CGNAT**, c'est quand l'opérateur partage une même IP publique entre plusieurs clients : ta box n'a alors pas d'adresse à elle sur Internet, et aucune redirection de port ne peut fonctionner.
 
 | Élément | Rôle |
 |---|---|
@@ -113,9 +135,13 @@ Un processeur Intel avec graphique intégré (Quick Sync) permet à Jellyfin de 
 3. **Même IP** → c'est bon. **IP différente** ou IP WAN en `100.64.x.x` → CGNAT :
    demande une IPv4 publique (« full stack ») à ton opérateur.
 
+**Résultat attendu :** L'IP WAN de la box et celle de `ifconfig.me` sont identiques.
+
 ## 2. Nom de domaine
 
 La famille accède à Jellyfin par une adresse HTTPS (`films.mondomaine.fr`). Il faut donc un nom qui suive ton IP publique.
+
+> **Comprendre.** Ton IP publique peut changer. **DuckDNS** est un nom qui suit toujours ton IP (la passerelle le met à jour) ; ton domaine renvoie vers ce nom par des **CNAME**, des alias : `films.mondomaine.fr` → `pixobordj.duckdns.org` → ton IP.
 
 1. Crée un compte sur **duckdns.org** → sous-domaine `pixobordj` → note le **token**.
 2. Achète un domaine (≈ 10 €/an, chez OVH, Gandi, Cloudflare…).
@@ -132,9 +158,13 @@ Sans domaine, `pixobordj.duckdns.org` seul suffit pour Jellyfin.
 > `ddns-updater`, mets l'IP WAN de la box comme *Host* dans wg-easy, et accède à tout par le VPN.
 > En contrepartie, la famille n'a plus d'adresse publique pour Jellyfin (il lui faut aussi le VPN).
 
+**Résultat attendu :** Depuis le PC, `nslookup films.mondomaine.fr` donne ton IP publique.
+
 ## 3. Redirections de ports sur la box
 
 Toutes vers **192.168.1.20** (la passerelle) :
+
+> **Comprendre.** La box reçoit tout ce qui arrive d'Internet. Une **redirection de port** lui dit à quelle machine envoyer un port précis ; sans redirection, la demande s'arrête à la box. Tout passe ici par la passerelle, la seule machine exposée.
 
 | Port | Protocole | Rôle |
 |---|---|---|
@@ -144,7 +174,11 @@ Toutes vers **192.168.1.20** (la passerelle) :
 
 Rien d'autre. Désactive l'UPnP de la box si possible.
 
+**Résultat attendu :** Trois redirections vers `192.168.1.20`, et aucune autre dans la box.
+
 ## 4. Installer Proxmox
+
+> **Comprendre.** Proxmox est un **hyperviseur** : il découpe le PC en plusieurs machines virtuelles (VM) et conteneurs (LXC), chacun avec son système, sa mémoire et son adresse. Une machine qui plante ou se fait attaquer ne touche pas les autres.
 
 1. Télécharge l'ISO **Proxmox VE** (proxmox.com) → clé USB avec **Balena Etcher** ou **Rufus**.
 2. BIOS : active **VT-x / VT-d** (virtualisation), démarre sur la clé.
@@ -155,9 +189,17 @@ Rien d'autre. Désactive l'UPnP de la box si possible.
    **ceph enterprise**, ajoute **No-Subscription**. Puis *Updates* → *Refresh* → *Upgrade*.
    (Le message « No valid subscription » à la connexion est normal.)
 
+<img src="../docs/static/assets/captures/pve-1-disque.webp" width="480" alt="Installateur Proxmox : disque cible"> <img src="../docs/static/assets/captures/pve-2-reseau.webp" width="480" alt="Installateur Proxmox : réseau de gestion"> <img src="../docs/static/assets/captures/pve-3-resume.webp" width="480" alt="Installateur Proxmox : résumé"> <img src="../docs/static/assets/captures/pve-4-depots.webp" width="480" alt="Proxmox : Updates, Repositories">
+
+*Captures de la documentation officielle de Proxmox VE (© Proxmox Server Solutions GmbH, licence GNU FDL 1.3) : les valeurs d'exemple diffèrent, saisis les tiennes.*
+
+**Résultat attendu :** `https://192.168.1.10:8006` affiche le tableau de bord Proxmox, et *Upgrade* se termine sans erreur de dépôt.
+
 ## 5. Disques et sauvegardes
 
 Dans le shell Proxmox (Nœud → *Shell*).
+
+> **Comprendre.** Un disque neuf doit être **formaté** (ext4), puis **monté** : rattaché à un dossier, ici `/mnt/data`. La ligne ajoutée à `/etc/fstab` le remonte à chaque démarrage ; `nofail` évite que Proxmox reste bloqué si le disque manque.
 
 **Disque de 1 To (données)** :
 
@@ -204,9 +246,17 @@ Puis *Datacenter* → *Backup* → *Add* : toutes les VM/LXC, **chaque dimanche 
 mode **Snapshot**, compression **ZSTD**, *Keep Last* **2**.
 Les films et le drive ne sont pas inclus (hors des disques des VM) : 20 à 40 Go environ.
 
+<img src="../docs/static/assets/captures/pve-5-sauvegarde.webp" width="480" alt="Proxmox : tâche de sauvegarde">
+
+*Captures de la documentation officielle de Proxmox VE (© Proxmox Server Solutions GmbH, licence GNU FDL 1.3) : les valeurs d'exemple diffèrent, saisis les tiennes.*
+
+**Résultat attendu :** `df -h /mnt/data /mnt/backup` montre les deux volumes, et la tâche de sauvegarde apparaît dans *Datacenter → Backup*.
+
 ## 6. VM 100 — passerelle
 
 La seule machine exposée à Internet : Caddy (HTTPS), CrowdSec (bannit les attaquants), WireGuard et DDNS.
+
+> **Comprendre.** La passerelle est un **reverse proxy** : Caddy reçoit toutes les connexions HTTPS et les transmet au bon service selon le nom demandé (`films.` → Jellyfin). Les autres machines ne sont jamais jointes directement depuis Internet.
 
 1. *local* → *ISO Images* → *Download from URL* : ISO **Debian 13 (netinst)**.
 2. *Create VM* : ID **100**, nom `gateway`, disque **16 Go**, **1 cœur**, **1024 Mo**,
@@ -225,16 +275,24 @@ nano /opt/gateway/ddns/config.json          # domaine + token DuckDNS
 cd /opt/gateway && docker compose restart ddns-updater
 ```
 
-5. **WireGuard** : `http://192.168.1.20:51821` → assistant (*Host* `vpn.mondomaine.fr`, *Port* `51820`).
-   *Admin* → *Config* : **DNS** `192.168.1.30` (AdGuard), **Allowed IPs** `192.168.1.0/24`.
-   *New client* → QR code → appli **WireGuard** → scanner.
+5. **WireGuard** : `http://192.168.1.20:51821` → assistant (*Hôte* `vpn.mondomaine.fr`, *Port* `51820`).
+   *Panel Admin* → *Config* : **DNS** `192.168.1.30` (AdGuard), **IPs autorisées** `192.168.1.0/24`.
+   *Nouveau* → QR code → appli **WireGuard** → scanner.
    Test : coupe le Wi-Fi, active le VPN en 4G, ouvre `http://192.168.1.30:3001`.
 
 **Vérifier CrowdSec** : `cscli metrics` (lignes caddy lues) et `cscli decisions list` (IP bannies).
 
+<img src="../docs/static/assets/captures/pve-6-vm.webp" width="480" alt="Proxmox : Create VM, General"> <img src="../docs/static/assets/captures/pve-7-vm-os.webp" width="480" alt="Proxmox : Create VM, OS">
+
+*Captures de la documentation officielle de Proxmox VE (© Proxmox Server Solutions GmbH, licence GNU FDL 1.3) : les valeurs d'exemple diffèrent, saisis les tiennes.*
+
+**Résultat attendu :** `https://films.mondomaine.fr` répond avec un certificat valide, et le téléphone en 4G joint `http://192.168.1.30:3001` par le VPN.
+
 ## 7. LXC 101 — Jellyfin
 
 Un conteneur léger et **isolé** : même piraté, il ne peut rien joindre dans la maison.
+
+> **Comprendre.** Un **LXC** partage le noyau de l'hôte : plus léger qu'une VM, il peut utiliser directement le processeur graphique (`/dev/dri`). C'est ce qui permet à Jellyfin de convertir une vidéo avec **Quick Sync** sans charger le processeur.
 
 1. *local* → *CT Templates* → *Templates* → **debian-13-standard**.
 2. *Create CT* : ID **101**, nom `jellyfin`, **Unprivileged** coché, disque **16 Go**, **2 cœurs**,
@@ -266,7 +324,15 @@ Un conteneur léger et **isolé** : même piraté, il ne peut rien joindre dans 
 
 Ranger les séries : voir l'astuce « Ranger une série » du [guide Raspberry Pi](../raspberry/README.md#jellyfin--formats-et-rangement).
 
+<img src="../docs/static/assets/captures/pve-8-ct.webp" width="480" alt="Proxmox : Create CT, General"> <img src="../docs/static/assets/captures/pve-9-ct-reseau.webp" width="480" alt="Proxmox : Create CT, Network"> <img src="../docs/static/assets/captures/jellyfin-qsv.webp" width="480" alt="Jellyfin : transcodage Intel Quicksync (QSV)">
+
+*Captures de la documentation officielle de Proxmox VE (© Proxmox Server Solutions GmbH, licence GNU FDL 1.3) : les valeurs d'exemple diffèrent, saisis les tiennes.*
+
+**Résultat attendu :** Pendant une lecture convertie, *Tableau de bord → Activité* indique un transcodage matériel, et le processeur reste calme.
+
 ## 8. VM 102 — docker
+
+> **Comprendre.** **Virtiofs** prête un dossier de l'hôte à la VM, comme un disque branché : la VM docker voit `/srv/media` sans copie. Seuls les trois dossiers déclarés sont visibles, jamais le reste de l'hôte.
 
 1. ISO **Ubuntu Server 24.04 LTS**.
 2. *Create VM* : ID **102**, nom `docker`, disque **64 Go** (sur `local-lvm`),
@@ -285,7 +351,11 @@ Ranger les séries : voir l'astuce « Ranger une série » du [guide Raspberry P
 5. **DAC USB des enceintes** : branche-le, VM 102 → *Hardware* → *Add* → *USB Device*
    → **Use USB Vendor/Device ID** → choisis le DAC.
 
+**Résultat attendu :** `ls /srv/media /mnt/backup` sur la VM 102 liste `films musique series` et `kopia`.
+
 ## 9. Les services Docker
+
+> **Comprendre.** Une **stack** est un groupe de conteneurs décrit par un fichier `compose.yaml`. `pixobordj.sh` lance chaque stack avec le même `global.env` : une adresse ou un mot de passe ne se tape qu'une fois.
 
 Tout est détaillé dans [stacks/README.md](../stacks/README.md). En résumé, dans la VM 102 :
 
@@ -316,7 +386,11 @@ cp global.env.example global.env && nano global.env   # remplis tout
   [chapitre Prières du guide Pi](../raspberry/README.md#option--prières) (mêmes variables).
 - **Kopia** : note `KOPIA_REPO_PASSWORD` dans Vaultwarden **et** sur papier (sans lui, les sauvegardes sont illisibles).
 
+**Résultat attendu :** `./pixobordj.sh ps` montre tous les conteneurs *running*, et `http://192.168.1.30:3001` affiche Homepage.
+
 ## 10. Pare-feu Proxmox
+
+> **Comprendre.** Le pare-feu de Proxmox filtre au niveau de chaque carte réseau virtuelle. Si la passerelle ou Jellyfin, exposés à Internet, sont piratés, ils ne peuvent pas atteindre la VM docker ni les autres appareils de la maison.
 
 ```bash
 scp proxmox/firewall/*.fw root@192.168.1.10:/etc/pve/firewall/     # depuis la racine du projet
@@ -334,9 +408,13 @@ Vérifie que **Firewall** est coché sur la carte réseau de chaque VM/LXC (*Har
 **Test d'isolation** : depuis le LXC 101, `curl -m 3 http://192.168.1.30:3001` doit **échouer**,
 et `curl -m 3 https://jellyfin.org` réussir.
 
+**Résultat attendu :** Le premier `curl` échoue au bout de 3 secondes, le second répond.
+
 ## 11. Écran du serveur
 
 Branche un écran sur la carte mère :
+
+> **Comprendre.** Le mode **kiosque** lance un navigateur plein écran sans bureau : il démarre avec le PC et n'affiche qu'une page, ici Homepage.
 
 ```bash
 scp -r proxmox/hote root@192.168.1.10:/root/       # depuis ton PC
@@ -369,13 +447,29 @@ bash /root/hote/install-kiosk.sh       # affichage plein écran au démarrage
 - **Écran** : éteint de 23 h à 7 h ; à la main `ecran off` / `ecran on`.
   Page des prières seule : `bash /root/hote/install-kiosk.sh http://192.168.1.30:8090`.
 
+<img src="../docs/static/assets/captures/homepage.webp" width="480" alt="Exemple de tableau de bord Homepage (capture du projet officiel)">
+
+**Résultat attendu :** Au redémarrage, l'écran affiche Homepage avec les jauges de Proxmox, Jellyfin et AdGuard remplies.
+
 ## 12. Partage de fichiers public (optionnel)
 
-Dans `/etc/caddy/Caddyfile` de la passerelle, décommente le bloc `partage.mondomaine.fr`, puis
-`systemctl reload caddy`. Les liens de partage FileBrowser (mot de passe + expiration) deviennent
-accessibles depuis Internet ; la connexion à FileBrowser reste réservée à la maison et au VPN.
+> **Comprendre.** Un lien de partage ne donne accès qu'à un fichier ou un dossier, avec mot de passe et date d'expiration. L'interface de FileBrowser, elle, reste fermée depuis Internet.
+
+1. Dans `/etc/caddy/Caddyfile` de la passerelle, décommente le bloc `partage.mondomaine.fr`, puis
+   `systemctl reload caddy`. Seules les adresses en `/public/…` (les liens de partage) passent ;
+   la connexion à FileBrowser reste réservée à la maison et au VPN.
+2. Dans FileBrowser (`http://192.168.1.30:8083`) : clic droit sur un fichier → *Partager* → *Durée*,
+   *Mot de passe facultatif* (mets-en un), puis *Partager*. Le lien commence par
+   `https://partage.mondomaine.fr/public/share/` : le domaine vient de `DOMAIN` dans `global.env`
+   (réglage `externalUrl` de `stacks/filebrowser/filebrowser.yaml`).
+
+   <img src="../docs/static/assets/captures/filebrowser-partage.webp" width="480" alt="FileBrowser Quantum, fenêtre Partager : durée 48 heures et mot de passe">
+
+**Résultat attendu :** Un lien de partage s'ouvre depuis un téléphone en 4G, et `https://partage.mondomaine.fr` sans lien ne montre pas la connexion FileBrowser.
 
 ## 13. Au quotidien
+
+> **Comprendre.** Un **snapshot** fige une VM à un instant, sur le même disque : idéal avant une mise à jour, inutile si le disque meurt. Une **sauvegarde** est une copie sur un autre disque : c'est elle qui protège des pannes.
 
 | Quoi | Comment |
 |---|---|

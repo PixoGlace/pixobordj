@@ -65,14 +65,14 @@
     </nav>
     <div class="doc-hero-grid">
         <div>
-            <p class="kicker">Guide pas à pas · Raspberry Pi 4</p>
+            <p class="kicker">TP pas à pas · Raspberry Pi 4</p>
             <h1 id="hero-title">Monter son home lab <em>sur un Raspberry Pi.</em></h1>
             <p class="lead">Films et séries pour toute la maison, pubs bloquées, un tableau de bord
                 sur l'écran du salon et un VPN pour tout retrouver en déplacement. Sans abonnement ni service extérieur,
                 une étape après l'autre.</p>
             <ul class="meta">
                 <li><b aria-hidden="true">⏱</b>Une après-midi</li>
-                <li><b aria-hidden="true">◎</b>À l'aise avec un terminal</li>
+                <li><b aria-hidden="true">◎</b>Débutant : chaque notion expliquée</li>
                 <li><b aria-hidden="true">☰</b>11 étapes</li>
                 <li><b aria-hidden="true">↻</b>Mis à jour en novembre 2026</li>
             </ul>
@@ -126,6 +126,14 @@
     <span class="chapter-num">00</span>
     <div class="chapter-head"><small>Pour commencer</small><h2>Ce que tu vas construire</h2></div>
     <p>Un seul Raspberry Pi fait tourner cinq services dans Docker. Voici le tableau de bord que tu auras à la fin, sur un écran 16:9.</p>
+    <div class="vars-form" data-fields="box,pi" data-novars>
+        <h3>Tes adresses</h3>
+        <p>Remplis avec les adresses de ton réseau : tout le guide (commandes, schémas, tableaux) se met à jour.
+            Laisse vide pour garder celles du guide. Rien ne quitte ton navigateur.
+            Dans la page, une adresse soulignée en pointillé est celle du guide, en trait plein la tienne.</p>
+        <div class="vars-fields"></div>
+        <button class="vars-reset" type="button">Revenir aux adresses du guide</button>
+    </div>
     <figure class="figure-shot">
         <img src="static/assets/tableau.webp" width="1920" height="1080"
              alt="Tableau de bord PixoBordj : horloge, calendrier avec jours fériés, état du Raspberry Pi, conteneurs, VPN, AdGuard et Jellyfin">
@@ -138,6 +146,13 @@
         <li><i class="bg-lilac" aria-hidden="true">▦</i><div><strong>Tableau de bord <code>:3001</code></strong><span>Calendrier, météo, santé du Pi, conteneurs, VPN, AdGuard, Jellyfin.</span></div></li>
         <li><i class="bg-yellow" aria-hidden="true">⌁</i><div><strong>VPN WireGuard <code>:51820</code></strong><span>Ton téléphone « à la maison » où que tu sois, profils par QR code.</span></div></li>
         <li><i class="bg-blue" aria-hidden="true">⇪</i><div><strong>FileBrowser <code>:8083</code></strong><span>Dépose et range tes films depuis un navigateur.</span></div></li>
+    </ul>
+<h3>Ce que tu vas apprendre</h3>
+    <ul class="services">
+        <li><i class="bg-blue" aria-hidden="true">⌨</i><div><strong>Piloter un serveur à distance</strong><span>SSH, adresse fixe, mises à jour.</span></div></li>
+        <li><i class="bg-mint" aria-hidden="true">▣</i><div><strong>Docker et Compose</strong><span>Un service par conteneur, décrit dans un fichier, réglé par .env.</span></div></li>
+        <li><i class="bg-yellow" aria-hidden="true">⇄</i><div><strong>Le réseau de la maison</strong><span>DHCP, DNS, ports, redirection de la box.</span></div></li>
+        <li><i class="bg-lilac" aria-hidden="true">⌁</i><div><strong>Un VPN</strong><span>Rentrer dans son réseau depuis la 4G, sans rien exposer d'autre.</span></div></li>
     </ul>
     <h3>Comment c'est organisé</h3>
     <div class="arch-panel">
@@ -162,8 +177,48 @@
             </div>
         </div>
     </div>
-    <div class="note note-tip"><b aria-hidden="true">✦</b><div><p><span class="note-label">Adresses du guide</span>Box <code>192.168.1.254</code>,
-        Pi <code>192.168.1.87</code>, utilisateur <code>pixobordj</code>. Remplace-les par les tiennes si elles diffèrent.</p></div></div>
+<h3>Où vit chaque réglage</h3>
+    <p>Comme un schéma réseau, mais pour la configuration : chaque niveau contient le suivant. Clique une case pour aller à l'étape qui la règle.</p>
+    <div class="cfg-tree" aria-label="Arbre de la configuration du Pi">
+        <ul class="tree-legend" aria-hidden="true">
+            <li><i style="background:#c79a00"></i>Réseau</li><li><i style="background:var(--blue-strong)"></i>Machine</li>
+            <li><i style="background:#8a6cf0"></i>Dossier ou fichier</li><li><i style="background:var(--mint-strong)"></i>Service Docker</li>
+        </ul>
+        <ul>
+            <li><a class="node k-net" href="#systeme"><small>Réseau · box</small><b>Box · 192.168.1.254</b>
+                <span class="why">Donne une adresse à chaque appareil (DHCP). On y réserve l'adresse du Pi et on ouvre un seul port, 51820/UDP, pour le VPN.</span></a>
+                <ul>
+                    <li><a class="node k-machine" href="#systeme"><small>Machine</small><b>Raspberry Pi « pixobordj-pi » · 192.168.1.87</b>
+                        <span class="why">Raspberry Pi OS Lite, piloté en SSH depuis le PC. Docker y fait tourner les services.</span></a>
+                        <ul>
+                            <li><a class="node k-file" href="#disque"><small>Disque USB</small><b>/mnt/data/media</b>
+                                <span class="why">films, series, animes, musique. Monté à chaque démarrage par /etc/fstab.</span></a></li>
+                            <li><a class="node k-file" href="#installer"><small>Dossier du projet</small><b>/opt/pixobordj/raspberry</b>
+                                <span class="why">Tout ce qui compte : à sauvegarder.</span></a>
+                                <ul>
+                                    <li><a class="node k-file" href="#installer"><small>Fichier · tes réglages</small><b>.env</b>
+                                        <span class="why">PI_HOST=192.168.1.87, MEDIA_PATH, COMPOSE_PROFILES, mots de passe. Le seul fichier que tu modifies.</span></a></li>
+                                    <li><a class="node k-file" href="#installer"><small>Fichier · la recette</small><b>compose.yaml</b>
+                                        <span class="why">Quels services, avec quels ports et quels dossiers. Il lit .env ; tu n'y touches pas.</span></a>
+                                        <ul>
+                                            <li><a class="node k-service" href="#adguard"><small>Service · DNS</small><b>adguardhome · :53, :8082</b>
+                                                <span class="why">Réglages dans adguard/. Les appareils l'utilisent comme DNS.</span></a></li>
+                                            <li><a class="node k-service" href="#jellyfin"><small>Service · films</small><b>jellyfin · :8096</b>
+                                                <span class="why">Lit /mnt/data/media. Réglages dans jellyfin/.</span></a></li>
+                                            <li><a class="node k-service" href="#filebrowser"><small>Service · fichiers</small><b>filebrowser · :8083</b>
+                                                <span class="why">Écrit dans /mnt/data/media, ne voit rien d'autre. Réglages dans filebrowser.yaml, comptes dans filebrowser/data/.</span></a></li>
+                                            <li><a class="node k-service" href="#tableau"><small>Service · écran</small><b>tableau · :3001 (+ socket-proxy)</b>
+                                                <span class="why">Interroge AdGuard, Jellyfin et wg-easy ; lit Docker en lecture seule.</span></a></li>
+                                            <li><a class="node k-service" href="#vpn"><small>Service · VPN</small><b>wg-easy · :51820/udp, :51821</b>
+                                                <span class="why">Clés dans wireguard/. Seul service joignable depuis Internet.</span></a></li>
+                                        </ul></li>
+                                </ul></li>
+                            <li><a class="node k-machine" href="#ecran"><small>Service système</small><b>kiosk (systemd)</b>
+                                <span class="why">Affiche http://localhost:3001 sur l'écran HDMI au démarrage.</span></a></li>
+                        </ul></li>
+                </ul></li>
+        </ul>
+    </div>
 </article>
 
 <!-- 01 -->
@@ -174,6 +229,7 @@
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Un Pi 4 suffit largement, à condition de bien l'alimenter et de le garder au frais.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un serveur tourne jour et nuit : une alimentation trop faible fait ralentir le Pi et peut abîmer la carte SD, la chaleur le fait freiner. Le câble Ethernet donne un débit stable, indispensable pour envoyer un film à la télé ; le Wi-Fi reste pour les appareils qui bougent.</p></div></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Élément</th><th>Pourquoi</th></tr></thead>
         <tbody>
@@ -196,20 +252,44 @@
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Raspberry Pi OS Lite, SSH activé, IP fixe. À la fin, le Pi se pilote en SSH depuis le PC.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span><strong>Lite</strong> veut dire sans bureau : le Pi n'a ni écran ni souris, on le pilote depuis le PC par <strong>SSH</strong>, un terminal à distance chiffré. La box donne les adresses (<strong>DHCP</strong>) ; un <strong>bail fixe</strong> lui demande de toujours donner la même au Pi, sinon tes appareils perdraient sa trace.</p></div></div>
     <figure class="figure-schema"><img src="static/assets/schemas/systeme.svg" width="900" height="250" loading="lazy"
         alt="Schéma : le PC écrit Raspberry Pi OS Lite avec SSH sur la carte, le Pi démarre en Ethernet sur la box qui lui réserve 192.168.1.87, puis le PC s'y connecte avec ssh pixobordj@192.168.1.87"></figure>
     <ol class="todo">
         <li>
-            <p><strong>Flasher la carte</strong> avec <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a> :
-                <span class="ui">Raspberry Pi 4</span>, <span class="ui">Raspberry Pi OS Lite (64-bit)</span>, ta carte SD ou ton SSD.
-                Dans <span class="ui">Modifier les réglages</span> :</p>
+            <p><strong>Installer Raspberry Pi OS Lite</strong> sur la carte avec <a href="https://www.raspberrypi.com/software/">Raspberry Pi Imager</a>
+                (Windows, macOS ou Linux), carte SD ou SSD branché au PC. Imager avance en onglets, de gauche à droite :</p>
+            <div class="shots">
+                <figure><img src="static/assets/imager/1-device.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : Device, Raspberry Pi 4 sélectionné">
+                    <figcaption><b>1</b><span><strong>Device</strong> : choisis <span class="ui">Raspberry Pi 4</span>, puis <span class="ui">Next</span>.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/2-os.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : OS, catégorie Raspberry Pi OS (other)">
+                    <figcaption><b>2</b><span><strong>OS</strong> : ouvre la catégorie <span class="ui">Raspberry Pi OS (other)</span>. Celui du haut a un bureau, inutile ici.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/3-os-lite.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : OS, Raspberry Pi OS Lite (64-bit) sélectionné">
+                    <figcaption><b>3</b><span>Choisis <span class="ui">Raspberry Pi OS Lite (64-bit)</span> : sans bureau, plus léger.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/4-storage.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : Storage, carte SD sélectionnée">
+                    <figcaption><b>4</b><span><strong>Storage</strong> : ta carte SD ou ton SSD. Garde <span class="ui">Exclude system drives</span> coché : les disques du PC restent cachés.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/5-hostname.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : Customisation, Hostname pixobordj-pi">
+                    <figcaption><b>5</b><span><strong>Customisation · Hostname</strong> : <code>pixobordj-pi</code>, le nom du Pi sur le réseau.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/6-localisation.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : Customisation, Localisation Paris">
+                    <figcaption><b>6</b><span><strong>Localisation</strong> : Paris, fuseau <code>Europe/Paris</code>, clavier <code>fr</code>.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/7-user.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : Customisation, User pixobordj">
+                    <figcaption><b>7</b><span><strong>User</strong> : <code>pixobordj</code> et un mot de passe solide. Note-le : il servira pour SSH et <code>sudo</code>.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/8-ssh.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : Customisation, Remote access avec SSH activé">
+                    <figcaption><b>8</b><span><strong>Remote access</strong> : <span class="ui">Enable SSH</span>, <span class="ui">Use password authentication</span>. Wi-Fi vide, Raspberry Pi Connect désactivé.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/9-write.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : Writing, avertissement avant effacement">
+                    <figcaption><b>9</b><span><strong>Writing</strong> : relis le résumé, <span class="ui">Write</span>, puis <span class="ui">I understand, erase and write</span>. Tout ce qui était sur la carte est effacé.</span></figcaption></figure>
+                <figure><img src="static/assets/imager/10-done.svg" width="760" height="440" loading="lazy" alt="Illustration de Raspberry Pi Imager : Done, écriture terminée">
+                    <figcaption><b>10</b><span><strong>Done</strong> : l'écriture est vérifiée, <span class="ui">Finish</span>. Compte 5 à 10 minutes.</span></figcaption></figure>
+            </div>
+            <p class="shots-note">Illustrations redessinées d'après la documentation officielle d'Imager, pas des captures : selon ta version,
+                l'interface peut différer un peu ou être en français. Les réglages à saisir restent les mêmes.</p>
             <div class="table-wrap"><table>
                 <thead><tr><th>Réglage</th><th>Valeur</th></tr></thead>
                 <tbody>
-                    <tr><td>Nom d'hôte</td><td><code>pixobordj-pi</code></td></tr>
-                    <tr><td>Utilisateur</td><td><code>pixobordj</code> + mot de passe</td></tr>
-                    <tr><td>Fuseau / clavier</td><td><code>Europe/Paris</code> / <code>fr</code></td></tr>
-                    <tr><td><span class="ui">Services</span></td><td><strong>Activer SSH</strong> (mot de passe)</td></tr>
+                    <tr><td>Hostname</td><td><code>pixobordj-pi</code></td></tr>
+                    <tr><td>Localisation</td><td><code>Europe/Paris</code> / clavier <code>fr</code></td></tr>
+                    <tr><td>User</td><td><code>pixobordj</code> + mot de passe</td></tr>
+                    <tr><td>Remote access</td><td><strong>Enable SSH</strong>, authentification par mot de passe</td></tr>
                 </tbody>
             </table></div>
         </li>
@@ -244,6 +324,7 @@
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Mises à jour, Docker, fuseau horaire et mesure de la mémoire par conteneur. Un bloc à la fois.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span><strong>Docker</strong> range chaque service dans une boîte, un <strong>conteneur</strong>, avec tout ce dont il a besoin : on l'installe, le met à jour ou le supprime sans toucher au reste du système. Le groupe <code>docker</code> évite de taper <code>sudo</code> à chaque commande ; la ligne <code>cgroup_memory</code> demande à Linux de compter la mémoire de chaque conteneur.</p></div></div>
     <ol class="todo">
         <li>
             <p><strong>Mettre à jour</strong> et activer les mises à jour de sécurité automatiques
@@ -292,6 +373,7 @@ date</pre></div>
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Le disque USB devient <code>/mnt/data</code>, monté à chaque démarrage. Jellyfin le lit, FileBrowser y écrit.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un disque neuf est vide : on y crée une <strong>partition</strong>, on la formate en <strong>ext4</strong> (le format de Linux), puis on la <strong>monte</strong> : son contenu apparaît dans le dossier <code>/mnt/data</code>. <code>/etc/fstab</code> liste les montages à refaire à chaque démarrage ; <code>nofail</code> laisse démarrer le Pi même sans le disque.</p></div></div>
     <figure class="figure-schema"><img src="static/assets/schemas/disque.svg" width="900" height="235" loading="lazy"
         alt="Schéma : disque USB /dev/sda, partition /dev/sda1 en ext4 étiquetée data, montée sur /mnt/data avec les dossiers films, series, animes et musique, lus par Jellyfin et modifiés par FileBrowser"></figure>
     <div class="note note-warn"><span class="sprite bot bot-warn" aria-hidden="true"></span><div><p><span class="note-label">Attention</span><strong>Ces commandes effacent le disque.</strong>
@@ -340,6 +422,7 @@ df -h /mnt/data</pre></div>
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">On copie le projet sur le Pi, on remplit <code>.env</code>, et Docker lance tous les services d'un coup.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span><code>compose.yaml</code> est la recette : quels services, quels ports, quels dossiers. <code>.env</code> contient tes valeurs, que la recette lit. Un <strong>port</strong> est une porte sur une même adresse : <code>192.168.1.87:8096</code> mène à Jellyfin, <code>:8082</code> à AdGuard. <code>COMPOSE_PROFILES</code> choisit les services lancés sur cette machine.</p></div></div>
     <ol class="todo">
         <li>
             <p><strong>Copier le projet</strong> depuis le dossier qui contient <code>pixobordj/</code>.</p>
@@ -355,6 +438,7 @@ cp .env.example .env &amp;&amp; nano .env</pre></div>
                 <thead><tr><th>Variable</th><th>Valeur</th></tr></thead>
                 <tbody>
                     <tr><td><code>PUID</code> / <code>PGID</code></td><td>Ton utilisateur (commande <code>id</code>, en général 1000).</td></tr>
+                    <tr><td><code>COMPOSE_PROFILES</code></td><td>Laisse la valeur de l'exemple : tous les services sur ce Pi.</td></tr>
                     <tr><td><code>PI_HOST</code></td><td><code>192.168.1.87</code></td></tr>
                     <tr><td><code>MEDIA_PATH</code></td><td><code>/mnt/data/media</code></td></tr>
                     <tr><td><code>CITY</code>, <code>LAT</code>, <code>LON</code></td><td>Ta ville et ses coordonnées, pour la météo (clic droit dans une carte en ligne).</td></tr>
@@ -366,7 +450,7 @@ cp .env.example .env &amp;&amp; nano .env</pre></div>
             <p><strong>Lancer les services.</strong> Les dossiers sont créés à ton nom avant, sinon Docker les crée en root et Jellyfin ou FileBrowser plantent.
                 Le premier lancement prend quelques minutes.</p>
             <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
-<pre>mkdir -p jellyfin/config jellyfin/cache filebrowser/database filebrowser/config wireguard
+<pre>mkdir -p jellyfin/config jellyfin/cache filebrowser/data wireguard
 docker compose up -d --build
 docker compose ps</pre></div>
         </li>
@@ -390,21 +474,35 @@ docker compose ps</pre></div>
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">AdGuard répond « rien » aux domaines de pub. On le configure, puis on le déclare comme DNS sur chaque appareil à protéger : la box reste intacte.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Le <strong>DNS</strong> est l'annuaire d'Internet : il traduit un nom (<code>doubleclick.net</code>) en adresse. Chaque pub commence par cette question ; AdGuard répond « nulle part » (<code>0.0.0.0</code>) et la pub ne se charge pas. On règle le DNS appareil par appareil pour ne pas toucher la box.</p></div></div>
     <figure class="figure-schema"><img src="static/assets/schemas/dns.svg" width="900" height="290" loading="lazy"
         alt="Schéma : un appareil réglé envoie ses requêtes DNS à AdGuard sur le Pi, qui répond 0.0.0.0 pour doubleclick.net et normalement pour les autres domaines ; les autres appareils gardent le DNS de la box"></figure>
     <ol class="todo">
         <li>
-            <p><strong>Lancer l'assistant</strong> sur <code>http://192.168.1.87:3000</code> :</p>
+            <p><strong>Lancer l'assistant</strong> sur <code>http://192.168.1.87:3000</code> : langue, puis compte admin avec un mot de passe solide. Ensuite :</p>
             <ul>
-                <li>Interface d'administration : <strong>toutes les interfaces, port 80</strong>.</li>
+                <li>Interface web : <strong>toutes les interfaces, port 80</strong>.</li>
                 <li>Serveur DNS : <strong>toutes les interfaces, port 53</strong>.</li>
-                <li>Ignore les adresses d'exemple (parfois 192.168.1.1) : le Pi est en <strong>192.168.1.87</strong>.</li>
+                <li>Ignore les adresses affichées (<code>127.0.0.1</code>, <code>172.x.x.x</code>) : c'est le conteneur qui se voit de l'intérieur. Le Pi est en <strong>192.168.1.87</strong>.</li>
+                <li>Dernière étape, l'assistant propose de régler le routeur : <strong>ne touche pas à la box</strong>, on règle les appareils plus bas.</li>
             </ul>
+            <div class="shots">
+                <figure><a href="static/assets/captures/adguard-1-interface.webp"><img src="static/assets/captures/adguard-1-interface.webp" width="1280" height="800" loading="lazy" alt="Assistant AdGuard Home, étape 3 : interface web sur toutes les interfaces, port 80"></a>
+                    <figcaption><b>1</b><span><strong>Interface web</strong> : toutes les interfaces, port <code>80</code> (le compose le publie sur 8082).</span></figcaption></figure>
+                <figure><a href="static/assets/captures/adguard-2-dns.webp"><img src="static/assets/captures/adguard-2-dns.webp" width="1280" height="800" loading="lazy" alt="Assistant AdGuard Home, étape 4 : serveur DNS sur toutes les interfaces, port 53"></a>
+                    <figcaption><b>2</b><span><strong>Serveur DNS</strong> : toutes les interfaces, port <code>53</code>. L'IP fixe demandée, c'est la réservation faite dans la box.</span></figcaption></figure>
+            </div>
+            <p class="shots-note">Captures de ce guide : une installation neuve avec les mêmes images Docker que le <code>compose.yaml</code> et les adresses du guide.
+                Selon la version, un libellé peut changer ; les réglages restent les mêmes.</p>
             <p>Ensuite, l'interface se trouve sur <code>http://192.168.1.87:8082</code>.</p>
         </li>
         <li>
-            <p><strong>Ajouter les listes</strong> : <span class="ui">Filtres</span> → <span class="ui">Listes de blocage DNS</span> →
-                <strong>AdAway</strong> et <strong>AdGuard French adservers</strong>.</p>
+            <p><strong>Activer les listes</strong> : <span class="ui">Filtres</span> → <span class="ui">Listes de blocage</span>. <strong>AdGuard DNS filter</strong> est déjà actif ;
+                active aussi <strong>AdAway Default Blocklist</strong>, présente mais éteinte.</p>
+            <div class="shots">
+                <figure><a href="static/assets/captures/adguard-3-listes.webp"><img src="static/assets/captures/adguard-3-listes.webp" width="1280" height="800" loading="lazy" alt="AdGuard Home, Filtres, Listes de blocage : AdAway Default Blocklist et AdGuard DNS filter activées"></a>
+                    <figcaption><b>3</b><span>Les deux listes activées : plus de 200 000 domaines de pub et de pistage.</span></figcaption></figure>
+            </div>
         </li>
         <li>
             <p><strong>Régler le DNS des appareils à protéger.</strong> La Bbox ne permet pas de changer le DNS qu'elle distribue.</p>
@@ -427,6 +525,10 @@ docker compose ps</pre></div>
             <p><strong>Vérifier</strong> depuis un appareil réglé.</p>
             <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur un appareil réglé</div>
 <pre>nslookup doubleclick.net</pre></div>
+            <div class="shots">
+                <figure><a href="static/assets/captures/adguard-4-journal.webp"><img src="static/assets/captures/adguard-4-journal.webp" width="1280" height="800" loading="lazy" alt="AdGuard Home, Journal des requêtes : doubleclick.net bloqué par le filtre AdGuard DNS filter"></a>
+                    <figcaption><b>4</b><span><span class="ui">Journal des requêtes</span> : <code>doubleclick.net</code> en rouge, « Bloqué par le filtre ».</span></figcaption></figure>
+            </div>
         </li>
     </ol>
     <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
@@ -447,9 +549,10 @@ docker compose ps</pre></div>
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Le Netflix de la maison. Le Pi lit les vidéos sans peine, à condition de ne pas lui demander de les convertir.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Si l'appareil sait lire le format du film, le Pi envoie le fichier tel quel : c'est la <strong>lecture directe</strong>, très légère. Sinon Jellyfin doit le <strong>convertir</strong> en direct (transcodage), un travail trop lourd pour le Pi : on garde des formats courants (vidéo H264, son AAC ou AC3, sous-titres SRT).</p></div></div>
     <ol class="todo">
         <li>
-            <p><strong>Lancer l'assistant</strong> sur <code>http://192.168.1.87:8096</code> : langue, compte admin.</p>
+            <p><strong>Lancer l'assistant</strong> sur <code>http://192.168.1.87:8096</code> : nom du serveur (<code>pixobordj-pi</code>), langue, compte admin.</p>
         </li>
         <li>
             <p><strong>Ajouter les médiathèques.</strong> Les chemins sont ceux vus par le conteneur, pas <code>/mnt/data</code>.</p>
@@ -462,12 +565,22 @@ docker compose ps</pre></div>
                     <tr><td>Musique</td><td><code>/media/musique</code></td></tr>
                 </tbody>
             </table></div>
+            <div class="shots">
+                <figure><a href="static/assets/captures/jellyfin-1-dossier.webp"><img src="static/assets/captures/jellyfin-1-dossier.webp" width="1280" height="800" loading="lazy" alt="Jellyfin, Sélectionner un chemin : /media/films saisi, la racine montre /cache, /config et /media"></a>
+                    <figcaption><b>1</b><span><span class="ui">Dossiers +</span> : tape <code>/media/films</code>. Seul <code>/media</code> existe : c'est le disque prêté au conteneur.</span></figcaption></figure>
+                <figure><a href="static/assets/captures/jellyfin-2-mediatheque.webp"><img src="static/assets/captures/jellyfin-2-mediatheque.webp" width="1280" height="800" loading="lazy" alt="Jellyfin, Ajouter une médiathèque : type Films, nom Films, dossier /media/films"></a>
+                    <figcaption><b>2</b><span>Type <strong>Films</strong>, le dossier apparaît dans la liste, puis <span class="ui">OK</span>. Recommence pour chaque ligne du tableau.</span></figcaption></figure>
+            </div>
         </li>
         <li>
             <p><strong>Un compte par personne</strong> : <span class="ui">Tableau de bord</span> → <span class="ui">Utilisateurs</span>.</p>
         </li>
         <li>
-            <p><strong>Désactiver le transcodage matériel</strong> : <span class="ui">Lecture</span> → <span class="ui">Transcodage</span> → <strong>aucun</strong> accélérateur.</p>
+            <p><strong>Vérifier le transcodage</strong> : <span class="ui">Tableau de bord</span> → <span class="ui">Lecture</span> → <span class="ui">Transcodage</span> → <span class="ui">Accélération matérielle</span> sur <strong>Aucun</strong> (le réglage par défaut).</p>
+            <div class="shots">
+                <figure><a href="static/assets/captures/jellyfin-3-transcodage.webp"><img src="static/assets/captures/jellyfin-3-transcodage.webp" width="1280" height="800" loading="lazy" alt="Jellyfin, Lecture, Transcodage : Accélération matérielle sur Aucun"></a>
+                    <figcaption><b>3</b><span><span class="ui">Accélération matérielle</span> : <strong>Aucun</strong>. Le Pi n'a pas d'accélérateur que Jellyfin sait utiliser.</span></figcaption></figure>
+            </div>
         </li>
         <li>
             <p><strong>Connecter les applis</strong> (télé, téléphone) à <code>http://192.168.1.87:8096</code>.</p>
@@ -476,6 +589,10 @@ docker compose ps</pre></div>
     <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
         <p><span class="note-label">Résultat attendu</span>Les films apparaissent avec leur affiche, et la lecture démarre sur la télé sans saccade.</p>
     </div></div>
+    <div class="shots">
+        <figure><a href="static/assets/captures/jellyfin-4-accueil.webp"><img src="static/assets/captures/jellyfin-4-accueil.webp" width="1280" height="800" loading="lazy" alt="Accueil de Jellyfin : médiathèque Films avec Sintel et Big Buck Bunny"></a>
+            <figcaption><b>4</b><span>L'accueil : affiches et résumés sont trouvés tout seuls d'après le nom du fichier, ici <code>Sintel (2010).mkv</code> (films libres de la Blender Foundation, CC BY).</span></figcaption></figure>
+    </div>
     <div class="faq"><details><summary>Ça ne marche pas ?</summary><div class="faq-body"><ul>
         <li><strong>Médiathèque vide</strong> : chemin en <code>/media/…</code> (pas <code>/mnt/data</code>), puis <span class="ui">Analyser toutes les médiathèques</span>.</li>
         <li><strong>Saccades</strong> : le Pi convertit la vidéo. Formats à préférer : <a href="reference.html#jellyfin">Référence · Jellyfin</a>.</li>
@@ -490,19 +607,34 @@ docker compose ps</pre></div>
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Pour déposer des films depuis un navigateur. FileBrowser ne voit que le disque des médias.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un conteneur ne voit que les dossiers qu'on lui prête (<strong>volumes</strong>). FileBrowser ne reçoit que le disque des médias : même avec un mauvais clic, il ne peut rien abîmer ailleurs sur le Pi.
+        On utilise <strong>FileBrowser Quantum</strong>, la suite maintenue de FileBrowser (l'original est archivé depuis 2026). Ses réglages tiennent dans <code>filebrowser.yaml</code>.</p></div></div>
     <ol class="todo">
         <li>
             <p><strong>Lire le mot de passe initial</strong> du compte <code>admin</code>.</p>
             <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Sur le Pi</div>
-<pre>docker logs filebrowser 2&gt;&amp;1 | grep -i password</pre></div>
+<pre>docker logs filebrowser 2&gt;&amp;1 | grep -i "initial admin password"</pre></div>
         </li>
         <li>
-            <p><strong>Se connecter</strong> sur <code>http://192.168.1.87:8083</code> avec <code>admin</code>, puis <strong>changer le mot de passe</strong> tout de suite.</p>
+            <p><strong>Se connecter</strong> sur <code>http://192.168.1.87:8083</code> avec <code>admin</code> et ce mot de passe : FileBrowser demande aussitôt d'en <strong>choisir un nouveau</strong>.</p>
+        </li>
+        <li>
+            <p><strong>Passer l'interface en français</strong> : roue dentée → <span class="ui">Paramètres du profil</span> → <span class="ui">Langue</span> → <strong>Français</strong>.</p>
+            <div class="shots">
+                <figure><a href="static/assets/captures/filebrowser-1-motdepasse.webp"><img src="static/assets/captures/filebrowser-1-motdepasse.webp" width="1280" height="800" loading="lazy" alt="FileBrowser Quantum : fenêtre Modifier votre mot de passe à la première connexion"></a>
+                    <figcaption><b>1</b><span><span class="ui">Modifier votre mot de passe</span> : obligatoire à la première connexion, 5 caractères minimum (prends-en bien plus).</span></figcaption></figure>
+                <figure><a href="static/assets/captures/filebrowser-2-langue.webp"><img src="static/assets/captures/filebrowser-2-langue.webp" width="1280" height="800" loading="lazy" alt="FileBrowser Quantum, Paramètres du profil : Langue Français"></a>
+                    <figcaption><b>2</b><span><span class="ui">Langue</span> : <strong>Français</strong>. Le réglage vaut pour ce compte.</span></figcaption></figure>
+            </div>
         </li>
     </ol>
     <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
-        <p><span class="note-label">Résultat attendu</span>Les dossiers <code>films</code>, <code>series</code>, <code>animes</code> et <code>musique</code>.</p>
+        <p><span class="note-label">Résultat attendu</span>La source <strong>Médias</strong> avec les dossiers <code>films</code>, <code>series</code>, <code>animes</code> et <code>musique</code>.</p>
     </div></div>
+    <div class="shots">
+                <figure><a href="static/assets/captures/filebrowser-3-dossiers.webp"><img src="static/assets/captures/filebrowser-3-dossiers.webp" width="1280" height="800" loading="lazy" alt="FileBrowser Quantum : source Médias avec les dossiers animes, films, musique et series"></a>
+                    <figcaption><b>3</b><span>Glisse un film dans <code>films</code> pour l'envoyer. Clic droit sur un fichier : télécharger, renommer, déplacer, partager.</span></figcaption></figure>
+    </div>
     <p>Gros dossiers depuis le PC avec <code>rsync</code> : <a href="reference.html#copier">Référence · Copier des fichiers</a>.</p>
 </article>
 
@@ -514,6 +646,7 @@ docker compose ps</pre></div>
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Le tableau tourne déjà. On lui donne les accès à AdGuard et Jellyfin pour remplir leurs cadres.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Les services exposent une <strong>API</strong>, une porte pour les programmes. Le tableau s'y connecte avec un compte ou une clé. Pour lister les conteneurs, il passe par <code>socket-proxy</code>, qui ne laisse que lire : c'est le <strong>moindre privilège</strong>.</p></div></div>
     <ol class="todo">
         <li>
             <p><strong>Ouvrir</strong> <code>http://192.168.1.87:3001</code>. Les cadres sans accès expliquent quoi faire.</p>
@@ -554,6 +687,7 @@ docker compose ps</pre></div>
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Ton téléphone « à la maison » depuis la 4G : Jellyfin et le tableau aux adresses habituelles, pubs bloquées. Un seul port ouvert, aucun service intermédiaire.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un <strong>VPN</strong> est un tunnel chiffré : le téléphone reçoit une adresse dans le réseau de la maison et tout y passe. La box n'a qu'une adresse sur Internet (l'<strong>IP publique</strong>) ; la <strong>redirection de port</strong> lui dit d'envoyer ce qui arrive sur 51820/UDP au Pi. Tout le reste reste fermé.</p></div></div>
     <figure class="figure-schema"><img src="static/assets/schemas/vpn.svg" width="900" height="270" loading="lazy"
         alt="Schéma : le téléphone en 4G passe par Internet vers l'IP WAN de la box, qui redirige seulement UDP 51820 vers wg-easy sur le Pi, qui donne accès au réseau 192.168.1.0/24 ; les ports 51821 et 8096 ne sont jamais redirigés"></figure>
     <ol class="todo">
@@ -567,13 +701,25 @@ docker compose ps</pre></div>
         </li>
         <li>
             <p><strong>Configurer wg-easy</strong> sur <code>http://192.168.1.87:51821</code>, depuis la maison : compte admin avec un mot de passe solide,
-                <span class="ui">Host</span> = l'IP WAN, <span class="ui">Port</span> <code>51820</code>.
-                Puis <span class="ui">Admin</span> → <span class="ui">Config</span> : <strong>DNS</strong> <code>192.168.1.87</code>,
-                <strong>Allowed IPs</strong> <code>192.168.1.0/24</code> (seul le trafic vers la maison passe par le VPN).</p>
+                « installation existante » : <span class="ui">Non</span>, <span class="ui">Hôte</span> = l'IP WAN, <span class="ui">Port</span> <code>51820</code>.
+                Puis <span class="ui">Panel Admin</span> → <span class="ui">Config</span> : <strong>IPs autorisées</strong> <code>192.168.1.0/24</code> (seul le trafic vers la maison passe par le VPN)
+                et <strong>DNS</strong> <code>192.168.1.87</code>. Retire les lignes IPv6 avec <span class="ui">-</span>, puis <span class="ui">Sauvegarder</span>.</p>
+            <div class="shots">
+                <figure><a href="static/assets/captures/wgeasy-1-hote.webp"><img src="static/assets/captures/wgeasy-1-hote.webp" width="1280" height="800" loading="lazy" alt="wg-easy, assistant : Hôte 203.0.113.42 et Port 51820"></a>
+                    <figcaption><b>1</b><span><span class="ui">Hôte</span> : ton IP WAN (ici une adresse d'exemple), <span class="ui">Port</span> <code>51820</code>.</span></figcaption></figure>
+                <figure><a href="static/assets/captures/wgeasy-2-config.webp"><img src="static/assets/captures/wgeasy-2-config.webp" width="1280" height="800" loading="lazy" alt="wg-easy, Panel Admin, Config : IPs autorisées 192.168.1.0/24 et DNS 192.168.1.87"></a>
+                    <figcaption><b>2</b><span><span class="ui">IPs autorisées</span> <code>192.168.1.0/24</code> et <span class="ui">DNS</span> <code>192.168.1.87</code>, une seule ligne chacun.</span></figcaption></figure>
+            </div>
         </li>
         <li>
-            <p><strong>Un profil par appareil</strong> : <span class="ui">New client</span> → QR code → appli <strong>WireGuard</strong> → <span class="ui">Scanner un QR code</span>.
-                Sur PC : le fichier <code>.conf</code>.</p>
+            <p><strong>Un profil par appareil</strong> : <span class="ui">Nouveau</span> → nom → <span class="ui">Créer un client</span>, puis l'icône QR code → appli <strong>WireGuard</strong> → <span class="ui">Scanner un QR code</span>.
+                Sur PC : le fichier <code>.conf</code> (icône de téléchargement).</p>
+            <div class="shots">
+                <figure><a href="static/assets/captures/wgeasy-3-client.webp"><img src="static/assets/captures/wgeasy-3-client.webp" width="1280" height="800" loading="lazy" alt="wg-easy : fenêtre Nouveau client avec le nom Téléphone"></a>
+                    <figcaption><b>3</b><span>Un nom par appareil : tu sauras lequel couper s'il est perdu.</span></figcaption></figure>
+                <figure><a href="static/assets/captures/wgeasy-4-qr.webp"><img src="static/assets/captures/wgeasy-4-qr.webp" width="1280" height="800" loading="lazy" alt="wg-easy : QR code du client, flouté"></a>
+                    <figcaption><b>4</b><span>Le QR code contient la clé de l'appareil : ne le montre à personne (flouté ici).</span></figcaption></figure>
+            </div>
         </li>
         <li>
             <p><strong>Afficher le cadre VPN</strong> : <code>WG_USER</code> / <code>WG_PASSWORD</code> dans <code>.env</code>, puis :</p>
@@ -601,6 +747,7 @@ docker compose ps</pre></div>
         <span class="sprite perso" aria-hidden="true"></span>
         <p class="bubble">Un écran HDMI affiche le tableau dès le démarrage, sans bureau (Cage), éteint de 23 h à 7 h.</p>
     </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span><strong>systemd</strong> est le chef d'orchestre de Linux : il démarre les services au boot et les relance s'ils tombent. Le service <code>kiosk</code> lance <strong>Cage</strong>, qui affiche une seule application en plein écran, sans bureau.</p></div></div>
     <figure class="figure-schema"><img src="static/assets/schemas/ecran.svg" width="900" height="230" loading="lazy"
         alt="Schéma : le tableau sur le port 3001, le service kiosk qui lance Cage avec le terminal ou Chromium, puis l'écran HDMI en plein écran au démarrage"></figure>
     <ol class="todo">
@@ -640,7 +787,8 @@ sudo bash /opt/pixobordj/proxmox/hote/install-kiosk.sh "http://localhost:3001/?e
         <li><strong>Ni mascotte ni personnage</strong> en terminal : <code>python3-pil</code> manque ou <code>animation/</code> n'est pas sur le Pi.</li>
     </ul></div></details></div>
     <p>Commandes de l'écran, zones affichées, états de la mascotte : <a href="reference.html#ecran">Référence · Écran</a>.
-        Mises à jour et sauvegardes : <a href="reference.html#quotidien">Référence · Au quotidien</a>.</p>
+        Mises à jour et sauvegardes : <a href="reference.html#quotidien">Référence · Au quotidien</a>.
+        Un deuxième Pi ou un PC : <a href="plusieurs.html">Plusieurs machines</a>.</p>
 </article>
 
         </div>
@@ -671,6 +819,7 @@ sudo bash /opt/pixobordj/proxmox/hote/install-kiosk.sh "http://localhost:3001/?e
             <a href="./">Tous les guides</a>
             <a href="raspberry.html">Raspberry Pi</a>
             <a href="reference.html">Référence Pi</a>
+            <a href="plusieurs.html">Plusieurs machines</a>
             <a href="proxmox.html">PC + Proxmox</a>
             <a href="https://github.com/PixoGlace" rel="me noopener">GitHub ↗</a>
         </nav>

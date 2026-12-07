@@ -303,6 +303,7 @@
     <div><span>Allumé depuis</span><b id="s-up">–</b></div>
   </div>
   <div class="disks" id="s-disks"></div>
+  <div class="disks" id="s-machines"></div>
 </div></section>
 
 <!-- ============================================================ Rangée du bas -->
@@ -517,7 +518,7 @@ async function loadSystem() {
 
 /* ================================================================ Conteneurs */
 const NAMES = { jellyfin: "Jellyfin", adguardhome: "AdGuard", prieres: "Prières", filebrowser: "FileBrowser",
-  tableau: "Tableau", "socket-proxy": "Proxy Docker", "wg-easy": "VPN" };
+  tableau: "Tableau", "socket-proxy": "Proxy Docker", "wg-easy": "VPN", "adguard-sync": "Synchro DNS" };
 const PORTS = { jellyfin: 8096, adguardhome: 8082, prieres: 8090, filebrowser: 8083, "wg-easy": 51821 };
 
 async function loadContainers() {
@@ -532,10 +533,10 @@ async function loadContainers() {
     $("k-tiles").innerHTML = items.map((c) => {
       const dot = c.state !== "running" || c.health === "unhealthy" ? "bad" : c.health === "starting" ? "warn" : "";
       const port = PORTS[c.name];
-      const open = port ? `a href="http://${location.hostname}:${port}" target="_blank" rel="noreferrer"` : "div";
+      const open = port ? `a href="http://${c.host_ip || location.hostname}:${port}" target="_blank" rel="noreferrer"` : "div";
       const cpu = c.cpu ?? 0;
       return `<${open} class="tile ${c.state === "running" ? "" : "stopped"}">
-        <div class="tt"><span class="dot ${dot}"></span><span class="nm">${esc(NAMES[c.name] || c.name)}</span><span class="since">${esc(c.since || c.state)}</span></div>
+        <div class="tt"><span class="dot ${dot}"></span><span class="nm">${esc(NAMES[c.name] || c.name)}</span><span class="since">${esc(c.host || c.since || c.state)}</span></div>
         <div class="bar"><div style="width:${Math.min(100, cpu).toFixed(1)}%;background:${level(cpu, [[50, "var(--gold)"], [80, "var(--amber)"], [1e9, "var(--red)"]])}"></div></div>
         <div class="nums"><span>CPU <b>${c.cpu == null ? "–" : nf.format(c.cpu) + " %"}</b></span><span>RAM <b>${bytes(c.mem)}</b></span></div>
       </${port ? "a" : "div"}>`;
@@ -548,6 +549,21 @@ async function loadContainers() {
     $("pill-health").innerHTML = `<span class="dot warn"></span><span>État des services inconnu</span>`;
     ITEMS = null; setState();
   }
+}
+
+/* ================================================================ Autres machines */
+async function loadMachines() {
+  try {
+    const { items } = await api("api/machines");
+    // Une ligne par machine sous les disques ; le cadre réduit son texte pour les faire tenir
+    $("s-machines").closest(".fit").style.setProperty("--h", 34 + 1.9 * items.length);
+    $("s-machines").innerHTML = items.map((m) => {
+      if (m.error) return `<div class="disk"><span>${esc(m.name)}</span><div class="bar"></div><span class="sub err">injoignable</span></div>`;
+      return `<div class="disk"><span>${esc(m.name)}</span>
+        <div class="bar"><div style="width:${Math.min(100, m.cpu).toFixed(1)}%;background:${level(m.cpu, [[50, "var(--gold)"], [80, "var(--amber)"], [1e9, "var(--red)"]])}"></div></div>
+        <span class="sub">${Math.round(m.cpu)} % · ${bytes(m.mem_used)} / ${bytes(m.mem_total)}${m.temp != null ? ` · ${Math.round(m.temp)} °C` : ""}</span></div>`;
+    }).join("");
+  } catch (e) { $("s-machines").innerHTML = ""; }
 }
 
 /* ================================================================ VPN */
@@ -690,13 +706,14 @@ async function initSprites() {
   try { META = await api("api/meta"); } catch (e) { /* on garde le fuseau du navigateur */ }
   $("s-host").textContent = META.hostname;
   initSprites();
-  tickClock(); loadPrayers(); loadCalendar(); loadSystem(); loadContainers(); loadVpn(); loadWeather(); loadAdguard(); loadJellyfin();
+  tickClock(); loadPrayers(); loadCalendar(); loadSystem(); loadMachines(); loadContainers(); loadVpn(); loadWeather(); loadAdguard(); loadJellyfin();
   const tick = () => { tickClock(); tickPrayers(); };
   if (ECO) (function minute() { tick(); setTimeout(minute, 60000 - Date.now() % 60000 + 50); })();   // pile au changement de minute
   else setInterval(tick, 1000);
   const every = (fn, ms, ecoMs) => setInterval(fn, ECO ? ecoMs : ms);
   every(loadSystem, 3000, 15000);
   every(loadContainers, 5000, 60000);
+  every(loadMachines, 5000, 60000);
   every(loadVpn, 10000, 60000);
   every(loadJellyfin, 10000, 30000);
   every(loadAdguard, 30000, 120000);

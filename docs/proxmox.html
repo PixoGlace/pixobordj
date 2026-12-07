@@ -127,6 +127,14 @@
     <span class="chapter-num">00</span>
     <div class="chapter-head"><small>Pour commencer</small><h2>Ce que tu vas construire</h2></div>
     <p>Proxmox transforme le PC en hébergeur de machines virtuelles. Chacune a un rôle précis, et le pare-feu décide qui peut parler à qui.</p>
+    <div class="vars-form" data-fields="box,pve,gw,jf,docker" data-novars>
+        <h3>Tes adresses</h3>
+        <p>Remplis avec les adresses de ton réseau : tout le guide se met à jour. Laisse vide pour garder celles du guide.
+            Rien ne quitte ton navigateur. Réserve chacune dans la box.
+            Dans la page, une adresse soulignée en pointillé est celle du guide, en trait plein la tienne.</p>
+        <div class="vars-fields"></div>
+        <button class="vars-reset" type="button">Revenir aux adresses du guide</button>
+    </div>
     <div class="arch-panel">
         <ul class="principles">
             <li><b aria-hidden="true">1</b><div><strong>Une seule porte d'entrée</strong><span>Seule la passerelle reçoit Internet : HTTPS automatique (Caddy) et bannissement des attaquants (CrowdSec).</span></div></li>
@@ -172,27 +180,61 @@
             <tr><td>Toi à la maison</td><td>Réseau local</td><td>Tout</td></tr>
         </tbody>
     </table></div>
-    <h3>Adresses du guide</h3>
-    <div class="table-wrap"><table>
-        <thead><tr><th>Élément</th><th>Valeur utilisée ici</th></tr></thead>
-        <tbody>
-            <tr><td>Box</td><td><code>192.168.1.1</code></td></tr>
-            <tr><td>Proxmox</td><td><code>192.168.1.10</code> (interface <code>:8006</code>)</td></tr>
-            <tr><td>Passerelle (VM 100)</td><td><code>192.168.1.20</code></td></tr>
-            <tr><td>Jellyfin (LXC 101)</td><td><code>192.168.1.21</code></td></tr>
-            <tr><td>Docker (VM 102)</td><td><code>192.168.1.30</code></td></tr>
-            <tr><td>Domaine / DuckDNS</td><td><code>mondomaine.fr</code> · <code>pixobordj.duckdns.org</code></td></tr>
-        </tbody>
-    </table></div>
-    <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Bbox</span>La Bbox est en <code>192.168.1.254</code> : utilise cette adresse
-        comme passerelle partout, et remplace aussi <code>192.168.1.1</code> dans <code>proxmox/firewall/101.fw</code>. Réserve toutes les IP ci-dessus dans la box.</p></div></div>
+    <h3>Où vit chaque réglage</h3>
+    <p>Comme un schéma réseau, mais pour la configuration : chaque niveau contient le suivant. Clique une case pour aller à l'étape qui la règle.</p>
+    <div class="cfg-tree" aria-label="Arbre de la configuration du serveur Proxmox">
+        <ul class="tree-legend" aria-hidden="true">
+            <li><i style="background:#c79a00"></i>Réseau</li><li><i style="background:var(--blue-strong)"></i>Machine</li>
+            <li><i style="background:#8a6cf0"></i>Dossier ou fichier</li><li><i style="background:var(--mint-strong)"></i>Service</li>
+        </ul>
+        <ul>
+            <li><a class="node k-net" href="#ports"><small>Réseau · box</small><b>Box · 192.168.1.1</b>
+                <span class="why">80, 443 et 51820/UDP redirigés vers la passerelle. Une adresse réservée par machine ci-dessous.</span></a>
+                <ul>
+                    <li><a class="node k-machine" href="#installer"><small>Hôte</small><b>Proxmox · 192.168.1.10 (:8006)</b>
+                        <span class="why">Héberge les machines virtuelles, leurs disques et leurs sauvegardes.</span></a>
+                        <ul>
+                            <li><a class="node k-file" href="#parefeu"><small>Pare-feu</small><b>/etc/pve/firewall/*.fw</b>
+                                <span class="why">Qui peut parler à qui, machine par machine (copiés depuis proxmox/firewall/).</span></a></li>
+                            <li><a class="node k-machine" href="#passerelle"><small>VM 100 · seule porte d'entrée</small><b>Passerelle · 192.168.1.20</b>
+                                <span class="why">Reçoit tout ce qui vient d'Internet.</span></a>
+                                <ul>
+                                    <li><a class="node k-file" href="#passerelle"><small>Fichier</small><b>/etc/caddy/Caddyfile</b>
+                                        <span class="why">Quel domaine mène à quel service, HTTPS automatique. CrowdSec bannit les attaquants.</span></a></li>
+                                    <li><a class="node k-file" href="#passerelle"><small>Dossier</small><b>/opt/gateway/compose.yaml</b>
+                                        <span class="why">wg-easy (VPN) et ddns-updater.</span></a></li>
+                                </ul></li>
+                            <li><a class="node k-service" href="#jellyfin"><small>LXC 101 · isolé</small><b>Jellyfin · 192.168.1.21</b>
+                                <span class="why">Processeur graphique Intel pour convertir la vidéo ; ne peut rien joindre dans la maison.</span></a></li>
+                            <li><a class="node k-machine" href="#docker"><small>VM 102</small><b>Docker · 192.168.1.30</b>
+                                <span class="why">Tous les autres services, en « stacks ».</span></a>
+                                <ul>
+                                    <li><a class="node k-file" href="#services-docker"><small>Fichier · tes réglages</small><b>/opt/stacks/global.env</b>
+                                        <span class="why">Les variables de toutes les stacks ; pixobordj.sh les lance.</span></a>
+                                        <ul>
+                                            <li><a class="node k-service" href="#services-docker"><small>Stack infra</small><b>adguardhome, homepage</b><span class="why">DNS de la maison, page d'accueil :3001.</span></a></li>
+                                            <li><a class="node k-service" href="#services-docker"><small>Stacks</small><b>vaultwarden, affine, filebrowser, kopia, dockge</b><span class="why">Mots de passe, notes, fichiers, sauvegardes, gestion.</span></a></li>
+                                            <li><a class="node k-service" href="#services-docker"><small>Stacks</small><b>youtube, audio</b><span class="why">Invidious :3002, AirPlay vers le DAC USB.</span></a></li>
+                                        </ul></li>
+                                </ul></li>
+                        </ul></li>
+                </ul></li>
+        </ul>
+    </div>
+    <p>Domaine du guide : <code>mondomaine.fr</code>, DuckDNS <code>pixobordj.duckdns.org</code> : remplace-les par les tiens.</p>
+    <div class="note note-warn" data-novars><b aria-hidden="true">!</b><div><p><span class="note-label">Box</span><code>proxmox/firewall/101.fw</code> est écrit pour une box en
+        <code>192.168.1.1</code> : remplace cette adresse par celle de ta box (Bbox : <code>192.168.1.254</code>).</p></div></div>
 </article>
 
 <!-- 01 -->
 <article class="chapter" id="materiel">
     <span class="chapter-num">01</span>
-    <div class="chapter-head"><small>Étape 1</small><h2>Matériel et connexion</h2></div>
-    <p>Configuration de référence : Intel i5-7500, 16 Go de RAM, un disque de 500 Go et un de 1 To.</p>
+    <div class="chapter-head"><small>Étape 1 · 15 min</small><h2>Matériel et connexion</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Configuration de référence : Intel i5-7500, 16 Go de RAM, un disque de 500 Go et un de 1 To.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Le <strong>CGNAT</strong>, c'est quand l'opérateur partage une même IP publique entre plusieurs clients : ta box n'a alors pas d'adresse à elle sur Internet, et aucune redirection de port ne peut fonctionner.</p></div></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Élément</th><th>Rôle</th></tr></thead>
         <tbody>
@@ -205,19 +247,26 @@
     </table></div>
     <h3>Vérifier le CGNAT</h3>
     <p>Sans IP publique à toi, rien ne sera accessible depuis Internet.</p>
-    <ol>
+    <ol class="todo">
         <li>Dans l'interface de la box, note l'<strong>IP WAN</strong>.</li>
         <li>Sur un appareil de la maison, ouvre <code>https://ifconfig.me</code>.</li>
         <li><strong>Même IP</strong> : c'est bon. IP différente, ou IP WAN en <code>100.64.x.x</code> : CGNAT, demande une IPv4 publique (« full stack ») à ton opérateur.</li>
     </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>L'IP WAN de la box et celle de <code>ifconfig.me</code> sont identiques.</p>
+    </div></div>
 </article>
 
 <!-- 02 -->
 <article class="chapter" id="domaine">
     <span class="chapter-num">02</span>
-    <div class="chapter-head"><small>Étape 2</small><h2>Nom de domaine</h2></div>
-    <p>La famille accède à Jellyfin par une adresse HTTPS. Il faut donc un nom qui suive ton IP publique.</p>
-    <ol>
+    <div class="chapter-head"><small>Étape 2 · 20 min</small><h2>Nom de domaine</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">La famille accède à Jellyfin par une adresse HTTPS. Il faut donc un nom qui suive ton IP publique.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Ton IP publique peut changer. <strong>DuckDNS</strong> est un nom qui suit toujours ton IP (la passerelle le met à jour) ; ton domaine renvoie vers ce nom par des <strong>CNAME</strong>, des alias : <code>films.mondomaine.fr</code> → <code>pixobordj.duckdns.org</code> → ton IP.</p></div></div>
+    <ol class="todo">
         <li>Crée un compte sur <strong>duckdns.org</strong> → sous-domaine <code>pixobordj</code> → note le <strong>token</strong>.</li>
         <li>Achète un domaine (≈ 10 €/an, chez OVH, Gandi, Cloudflare…).</li>
         <li>Dans sa zone DNS, crée des enregistrements <strong>CNAME</strong> : <code>films</code>, <code>vault</code> et <code>vpn</code> → <code>pixobordj.duckdns.org.</code>
@@ -226,13 +275,20 @@
     <p>DuckDNS suit ton IP (mise à jour par la passerelle) ; ton domaine pointe vers DuckDNS. Sans domaine, <code>pixobordj.duckdns.org</code> seul suffit pour Jellyfin.</p>
     <div class="note note-info"><b aria-hidden="true">i</b><div><p><span class="note-label">Sans aucun service extérieur ?</span>Comme sur la version Raspberry Pi : ne lance pas <code>ddns-updater</code>,
         mets l'IP WAN de la box comme <em>Host</em> dans wg-easy et accède à tout par le VPN. La famille n'a alors plus d'adresse publique pour Jellyfin.</p></div></div>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Depuis le PC, <code>nslookup films.mondomaine.fr</code> donne ton IP publique.</p>
+    </div></div>
 </article>
 
 <!-- 03 -->
 <article class="chapter" id="ports">
     <span class="chapter-num">03</span>
-    <div class="chapter-head"><small>Étape 3</small><h2>Ports de la box</h2></div>
-    <p>Toutes les redirections vont vers la passerelle, <code>192.168.1.20</code>.</p>
+    <div class="chapter-head"><small>Étape 3 · 10 min</small><h2>Ports de la box</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Toutes les redirections vont vers la passerelle, <code>192.168.1.20</code>.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>La box reçoit tout ce qui arrive d'Internet. Une <strong>redirection de port</strong> lui dit à quelle machine envoyer un port précis ; sans redirection, la demande s'arrête à la box. Tout passe ici par la passerelle, la seule machine exposée.</p></div></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Port</th><th>Protocole</th><th>Rôle</th></tr></thead>
         <tbody>
@@ -242,14 +298,21 @@
         </tbody>
     </table></div>
     <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Attention</span><strong>Rien d'autre.</strong> Désactive l'UPnP de la box si possible.</p></div></div>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Trois redirections vers <code>192.168.1.20</code>, et aucune autre dans la box.</p>
+    </div></div>
 </article>
 
 <!-- 04 -->
 <article class="chapter" id="installer">
     <span class="chapter-num">04</span>
-    <div class="chapter-head"><small>Étape 4</small><h2>Installer Proxmox</h2></div>
-    <p>Proxmox VE remplace le système du PC : on l'administre ensuite depuis un navigateur.</p>
-    <ol>
+    <div class="chapter-head"><small>Étape 4 · 45 min</small><h2>Installer Proxmox</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Proxmox VE remplace le système du PC : on l'administre ensuite depuis un navigateur.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Proxmox est un <strong>hyperviseur</strong> : il découpe le PC en plusieurs machines virtuelles (VM) et conteneurs (LXC), chacun avec son système, sa mémoire et son adresse. Une machine qui plante ou se fait attaquer ne touche pas les autres.</p></div></div>
+    <ol class="todo">
         <li>Télécharge l'ISO <strong>Proxmox VE</strong> sur proxmox.com, puis crée la clé USB avec <strong>Balena Etcher</strong> ou <strong>Rufus</strong>.</li>
         <li>Dans le BIOS, active <strong>VT-x / VT-d</strong> (virtualisation), puis démarre sur la clé.</li>
         <li>Installe sur le <strong>disque de 500 Go</strong> (partitions par défaut). IP fixe <code>192.168.1.10/24</code>, passerelle et DNS = l'IP de la box.</li>
@@ -257,14 +320,32 @@
         <li><span class="ui">Nœud → Updates → Repositories</span> : désactive <strong>enterprise</strong> et <strong>ceph enterprise</strong>, ajoute <strong>No-Subscription</strong>.
             Puis <span class="ui">Updates → Refresh → Upgrade</span>.</li>
     </ol>
+    <div class="shots">
+        <figure><a href="static/assets/captures/pve-1-disque.webp"><img src="static/assets/captures/pve-1-disque.webp" width="1044" height="788" loading="lazy" alt="Installateur Proxmox VE : choix du disque cible"></a>
+            <figcaption><b>1</b><span><strong>Target Harddisk</strong> : le disque de 500 Go. <span class="ui">Options</span> : laisse ext4 par défaut.</span></figcaption></figure>
+        <figure><a href="static/assets/captures/pve-2-reseau.webp"><img src="static/assets/captures/pve-2-reseau.webp" width="1044" height="788" loading="lazy" alt="Installateur Proxmox VE : configuration réseau de gestion"></a>
+            <figcaption><b>2</b><span><strong>Management Network</strong> : IP <code>192.168.1.10/24</code>, Gateway et DNS = l'IP de la box, Hostname <code>pve.home</code> par exemple.</span></figcaption></figure>
+        <figure><a href="static/assets/captures/pve-3-resume.webp"><img src="static/assets/captures/pve-3-resume.webp" width="1044" height="788" loading="lazy" alt="Installateur Proxmox VE : résumé avant installation"></a>
+            <figcaption><b>3</b><span><strong>Summary</strong> : relis disque et adresse IP, puis <span class="ui">Install</span>.</span></figcaption></figure>
+        <figure><a href="static/assets/captures/pve-4-depots.webp"><img src="static/assets/captures/pve-4-depots.webp" width="1290" height="951" loading="lazy" alt="Proxmox VE, Nœud, Updates, Repositories"></a>
+            <figcaption><b>4</b><span><span class="ui">Repositories</span> : enterprise désactivés, <strong>No-Subscription</strong> ajouté.</span></figcaption></figure>
+    </div>
+    <p class="shots-note">Captures de la documentation officielle de Proxmox VE (© Proxmox Server Solutions GmbH, licence GNU FDL 1.3) : les valeurs d'exemple diffèrent, saisis les tiennes.</p>
     <div class="note note-tip"><b aria-hidden="true">✦</b><div><p><span class="note-label">Astuce</span>Le message « No valid subscription » à chaque connexion est normal avec les dépôts gratuits.</p></div></div>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>https://192.168.1.10:8006</code> affiche le tableau de bord Proxmox, et <span class="ui">Upgrade</span> se termine sans erreur de dépôt.</p>
+    </div></div>
 </article>
 
 <!-- 05 -->
 <article class="chapter" id="disques">
     <span class="chapter-num">05</span>
-    <div class="chapter-head"><small>Étape 5</small><h2>Disques et sauvegardes</h2></div>
-    <p>Le disque de 1 To garde les données, un volume du disque de 500 Go garde les sauvegardes Kopia. Tout se tape dans <span class="ui">Nœud → Shell</span>.</p>
+    <div class="chapter-head"><small>Étape 5 · 30 min</small><h2>Disques et sauvegardes</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Le disque de 1 To garde les données, un volume du disque de 500 Go garde les sauvegardes Kopia. Tout se tape dans <span class="ui">Nœud → Shell</span>.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un disque neuf doit être <strong>formaté</strong> (ext4), puis <strong>monté</strong> : rattaché à un dossier, ici <code>/mnt/data</code>. La ligne ajoutée à <code>/etc/fstab</code> le remonte à chaque démarrage ; <code>nofail</code> évite que Proxmox reste bloqué si le disque manque.</p></div></div>
     <div class="note note-warn"><b aria-hidden="true">!</b><div><p><span class="note-label">Attention</span><strong>La première commande efface le disque.</strong> Vérifie la lettre avec <code>lsblk</code> : surtout pas celui de Proxmox.</p></div></div>
     <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Hôte Proxmox — disque de 1 To</div>
 <pre>lsblk                                   <span class="c"># repère le disque de 1 To, ex. /dev/sdb</span>
@@ -289,24 +370,43 @@ chmod 700 /mnt/data/backup-pve                     <span class="c"># sauvegardes
         <code>drive</code> → <code>/mnt/data/drive</code>, <code>backup</code> → <code>/mnt/backup</code>.
         On ne partage pas <code>/mnt/data</code> en entier : la VM docker ne doit pas voir les sauvegardes Proxmox.</p>
     <h3>Sauvegardes Proxmox</h3>
-    <ol>
+    <ol class="todo">
         <li><span class="ui">Datacenter → Storage → Add → Directory</span> : ID <code>backup-pve</code>, dossier <code>/mnt/data/backup-pve</code>, contenu <strong>VZDump backup file</strong>.</li>
         <li><span class="ui">Datacenter → Backup → Add</span> : toutes les VM/LXC, <strong>chaque dimanche à 2 h</strong>, mode <strong>Snapshot</strong>, compression <strong>ZSTD</strong>, <em>Keep Last</em> <strong>2</strong>.</li>
     </ol>
+    <div class="shots">
+        <figure><a href="static/assets/captures/pve-5-sauvegarde.webp"><img src="static/assets/captures/pve-5-sauvegarde.webp" width="720" height="587" loading="lazy" alt="Proxmox VE, Datacenter, Backup, Edit Backup Job : onglet General"></a>
+            <figcaption><b>1</b><span><span class="ui">General</span> : stockage <code>backup-pve</code>, horaire, mode <strong>Snapshot</strong>, compression <strong>ZSTD</strong>. La rétention se règle dans l'onglet <span class="ui">Retention</span>.</span></figcaption></figure>
+    </div>
+    <p class="shots-note">Captures de la documentation officielle de Proxmox VE (© Proxmox Server Solutions GmbH, licence GNU FDL 1.3) : les valeurs d'exemple diffèrent, saisis les tiennes.</p>
     <p>Les films et le drive ne sont pas inclus (ils sont hors des disques des VM) : 20 à 40 Go environ.</p>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>df -h /mnt/data /mnt/backup</code> montre les deux volumes, et la tâche de sauvegarde apparaît dans <span class="ui">Datacenter → Backup</span>.</p>
+    </div></div>
 </article>
 
 <!-- 06 -->
 <article class="chapter" id="passerelle">
     <span class="chapter-num">06</span>
-    <div class="chapter-head"><small>Étape 6</small><h2>VM 100 · passerelle</h2></div>
-    <p>La seule machine exposée à Internet : Caddy (HTTPS), CrowdSec (bannit les attaquants), WireGuard et DDNS.</p>
-    <ol>
+    <div class="chapter-head"><small>Étape 6 · 1 h</small><h2>VM 100 · passerelle</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">La seule machine exposée à Internet : Caddy (HTTPS), CrowdSec (bannit les attaquants), WireGuard et DDNS.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>La passerelle est un <strong>reverse proxy</strong> : Caddy reçoit toutes les connexions HTTPS et les transmet au bon service selon le nom demandé (<code>films.</code> → Jellyfin). Les autres machines ne sont jamais jointes directement depuis Internet.</p></div></div>
+    <ol class="todo">
         <li><span class="ui">local → ISO Images → Download from URL</span> : ISO <strong>Debian 13 (netinst)</strong>.</li>
         <li><span class="ui">Create VM</span> : ID <strong>100</strong>, nom <code>gateway</code>, disque <strong>16 Go</strong>, <strong>1 cœur</strong>, <strong>1024 Mo</strong>,
             réseau <code>vmbr0</code> avec <strong>Firewall coché</strong>. Options → <em>Start at boot</em> : oui, ordre <strong>1</strong>.</li>
         <li>Installe Debian : IP fixe <code>192.168.1.20</code>, pas de bureau, seulement <strong>serveur SSH</strong> et <strong>utilitaires usuels</strong>.</li>
     </ol>
+    <div class="shots">
+        <figure><a href="static/assets/captures/pve-6-vm.webp"><img src="static/assets/captures/pve-6-vm.webp" width="760" height="570" loading="lazy" alt="Proxmox VE, Create: Virtual Machine, onglet General"></a>
+            <figcaption><b>1</b><span><span class="ui">General</span> : VM ID <strong>100</strong>, Name <code>gateway</code>. <span class="ui">Start at boot</span> et l'ordre se règlent ici aussi.</span></figcaption></figure>
+        <figure><a href="static/assets/captures/pve-7-vm-os.webp"><img src="static/assets/captures/pve-7-vm-os.webp" width="760" height="570" loading="lazy" alt="Proxmox VE, Create: Virtual Machine, onglet OS"></a>
+            <figcaption><b>2</b><span><span class="ui">OS</span> : l'ISO Debian téléchargée, type Linux.</span></figcaption></figure>
+    </div>
+    <p class="shots-note">Captures de la documentation officielle de Proxmox VE (© Proxmox Server Solutions GmbH, licence GNU FDL 1.3) : les valeurs d'exemple diffèrent, saisis les tiennes.</p>
     <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC (racine du projet) puis VM 100</div>
 <pre>scp -r gateway toi@192.168.1.20:
 ssh toi@192.168.1.20
@@ -317,27 +417,42 @@ chmod +x install-gateway.sh &amp;&amp; ./install-gateway.sh
 nano /opt/gateway/ddns/config.json     <span class="c"># domaine + token DuckDNS</span>
 cd /opt/gateway &amp;&amp; docker compose restart ddns-updater</pre></div>
     <h3>Configurer WireGuard</h3>
-    <ol>
-        <li><code>http://192.168.1.20:51821</code> → assistant : <span class="ui">Host</span> <code>vpn.mondomaine.fr</code>, <span class="ui">Port</span> <code>51820</code>.</li>
-        <li><span class="ui">Admin → Config</span> : <strong>DNS</strong> <code>192.168.1.30</code> (AdGuard), <strong>Allowed IPs</strong> <code>192.168.1.0/24</code>.</li>
-        <li><span class="ui">New client</span> → QR code → appli <strong>WireGuard</strong> → scanner.</li>
+    <ol class="todo">
+        <li><code>http://192.168.1.20:51821</code> → assistant : <span class="ui">Hôte</span> <code>vpn.mondomaine.fr</code>, <span class="ui">Port</span> <code>51820</code>.</li>
+        <li><span class="ui">Panel Admin → Config</span> : <strong>DNS</strong> <code>192.168.1.30</code> (AdGuard), <strong>IPs autorisées</strong> <code>192.168.1.0/24</code>.</li>
+        <li><span class="ui">Nouveau</span> → QR code → appli <strong>WireGuard</strong> → scanner.</li>
         <li>Test : coupe le Wi-Fi, active le VPN en 4G, ouvre <code>http://192.168.1.30:3001</code>.</li>
     </ol>
+    <p>Les écrans de wg-easy sont illustrés dans le <a href="raspberry.html#vpn">guide Raspberry Pi</a> : mêmes champs, mais ici DNS <code>192.168.1.30</code> et Hôte <code>vpn.mondomaine.fr</code>.</p>
     <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>VM 100 — vérifier CrowdSec</div>
 <pre>cscli metrics            <span class="c"># lignes "caddy" lues</span>
 cscli decisions list     <span class="c"># IP bannies</span></pre></div>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>https://films.mondomaine.fr</code> répond avec un certificat valide, et le téléphone en 4G joint <code>http://192.168.1.30:3001</code> par le VPN.</p>
+    </div></div>
 </article>
 
 <!-- 07 -->
 <article class="chapter" id="jellyfin">
     <span class="chapter-num">07</span>
-    <div class="chapter-head"><small>Étape 7</small><h2>LXC 101 · Jellyfin</h2></div>
-    <p>Un conteneur léger et isolé, avec accès au processeur graphique pour convertir les vidéos à la volée.</p>
-    <ol>
+    <div class="chapter-head"><small>Étape 7 · 40 min</small><h2>LXC 101 · Jellyfin</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Un conteneur léger et isolé, avec accès au processeur graphique pour convertir les vidéos à la volée.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un <strong>LXC</strong> partage le noyau de l'hôte : plus léger qu'une VM, il peut utiliser directement le processeur graphique (<code>/dev/dri</code>). C'est ce qui permet à Jellyfin de convertir une vidéo avec <strong>Quick Sync</strong> sans charger le processeur.</p></div></div>
+    <ol class="todo">
         <li><span class="ui">local → CT Templates → Templates</span> → <strong>debian-13-standard</strong>.</li>
         <li><span class="ui">Create CT</span> : ID <strong>101</strong>, nom <code>jellyfin</code>, <strong>Unprivileged</strong> coché, disque <strong>16 Go</strong>, <strong>2 cœurs</strong>, <strong>3072 Mo</strong>,
             réseau <code>vmbr0</code>, IP <code>192.168.1.21/24</code>, passerelle = la box, <strong>Firewall coché</strong>. Ordre de démarrage <strong>2</strong>.</li>
     </ol>
+    <div class="shots">
+        <figure><a href="static/assets/captures/pve-8-ct.webp"><img src="static/assets/captures/pve-8-ct.webp" width="760" height="570" loading="lazy" alt="Proxmox VE, Create: LXC Container, onglet General"></a>
+            <figcaption><b>1</b><span><span class="ui">General</span> : CT ID <strong>101</strong>, Hostname <code>jellyfin</code>, <strong>Unprivileged container</strong> coché.</span></figcaption></figure>
+        <figure><a href="static/assets/captures/pve-9-ct-reseau.webp"><img src="static/assets/captures/pve-9-ct-reseau.webp" width="760" height="570" loading="lazy" alt="Proxmox VE, Create: LXC Container, onglet Network"></a>
+            <figcaption><b>2</b><span><span class="ui">Network</span> : <code>vmbr0</code>, IPv4 Static <code>192.168.1.21/24</code>, Gateway = la box, <strong>Firewall</strong> coché.</span></figcaption></figure>
+    </div>
+    <p class="shots-note">Captures de la documentation officielle de Proxmox VE (© Proxmox Server Solutions GmbH, licence GNU FDL 1.3) : les valeurs d'exemple diffèrent, saisis les tiennes.</p>
     <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>Hôte Proxmox — médias en lecture seule</div>
 <pre>pct set 101 -mp0 /mnt/data/media,mp=/media,ro=1</pre></div>
     <h3>Donner le GPU au LXC</h3>
@@ -349,23 +464,35 @@ cscli decisions list     <span class="c"># IP bannies</span></pre></div>
 pct enter 101
 bash /root/install-jellyfin.sh</pre></div>
     <h3>Réglages de Jellyfin</h3>
-    <ol>
+    <ol class="todo">
         <li><code>http://192.168.1.21:8096</code> → assistant → <strong>un compte par personne</strong>, mot de passe solide. Médiathèques <code>/media/films</code>, <code>/media/series</code>, <code>/media/musique</code>.</li>
         <li><span class="ui">Réseau → Proxys connus</span> : <code>192.168.1.20</code> (vraies IP derrière Caddy).</li>
         <li><span class="ui">Réseau → URL publique</span> : <code>https://films.mondomaine.fr</code>.</li>
         <li><span class="ui">Lecture → Transcodage</span> : <strong>Intel QuickSync (QSV)</strong>, cocher H264, HEVC, HEVC 10bit, VP9 (pas AV1).</li>
         <li>Par utilisateur → <span class="ui">Verrouillage après X tentatives</span> : 5.</li>
     </ol>
+    <div class="shots">
+        <figure><a href="static/assets/captures/jellyfin-qsv.webp"><img src="static/assets/captures/jellyfin-qsv.webp" width="1280" height="800" loading="lazy" alt="Jellyfin, Lecture, Transcodage : Accélération matérielle sur Intel Quicksync (QSV), décodage H264, VC1, HEVC 10bit et VP9 10bit cochés"></a>
+            <figcaption><b>1</b><span><span class="ui">Accélération matérielle</span> : <strong>Intel Quicksync (QSV)</strong>, puis coche les formats listés. Le champ <span class="ui">Appareil QSV</span> reste vide.</span></figcaption></figure>
+    </div>
+    <p class="shots-note">Capture faite sur une installation neuve de Jellyfin ; l'assistant et les médiathèques sont illustrés dans le <a href="raspberry.html#jellyfin">guide Raspberry Pi</a>.</p>
     <div class="note"><b aria-hidden="true">▶</b><div><p><span class="note-label">Famille</span>Appli Jellyfin (iPhone, Android, Samsung, LG, Apple TV…) → serveur <code>https://films.mondomaine.fr</code> → leur identifiant.
         Pour ranger les séries, vois l'astuce du <a href="raspberry.html#jellyfin">guide Raspberry Pi</a>.</p></div></div>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Pendant une lecture convertie, <span class="ui">Tableau de bord → Activité</span> indique un transcodage matériel, et le processeur reste calme.</p>
+    </div></div>
 </article>
 
 <!-- 08 -->
 <article class="chapter" id="docker">
     <span class="chapter-num">08</span>
-    <div class="chapter-head"><small>Étape 8</small><h2>VM 102 · docker</h2></div>
-    <p>La machine qui héberge tous les autres services, avec accès aux disques de l'hôte et au DAC des enceintes.</p>
-    <ol>
+    <div class="chapter-head"><small>Étape 8 · 40 min</small><h2>VM 102 · docker</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">La machine qui héberge tous les autres services, avec accès aux disques de l'hôte et au DAC des enceintes.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span><strong>Virtiofs</strong> prête un dossier de l'hôte à la VM, comme un disque branché : la VM docker voit <code>/srv/media</code> sans copie. Seuls les trois dossiers déclarés sont visibles, jamais le reste de l'hôte.</p></div></div>
+    <ol class="todo">
         <li>ISO <strong>Ubuntu Server 24.04 LTS</strong>.</li>
         <li><span class="ui">Create VM</span> : ID <strong>102</strong>, nom <code>docker</code>, disque <strong>64 Go</strong> (<code>local-lvm</code>), <strong>4 cœurs</strong> (type <code>host</code>),
             <strong>9216 Mo</strong> (Ballooning min. 4096), réseau <code>vmbr0</code>, <strong>Firewall coché</strong>. Ordre <strong>3</strong>.</li>
@@ -379,13 +506,20 @@ echo 'drive  /srv/drive  virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab
 echo 'backup /mnt/backup virtiofs defaults,nofail 0 0' | sudo tee -a /etc/fstab
 sudo mount -a &amp;&amp; ls /srv/media /mnt/backup   <span class="c"># → films musique series · kopia</span></pre></div>
     <p><strong>DAC USB des enceintes</strong> : branche-le, puis <span class="ui">VM 102 → Hardware → Add → USB Device → Use USB Vendor/Device ID</span> → choisis le DAC.</p>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>ls /srv/media /mnt/backup</code> sur la VM 102 liste <code>films musique series</code> et <code>kopia</code>.</p>
+    </div></div>
 </article>
 
 <!-- 09 -->
 <article class="chapter" id="services-docker">
     <span class="chapter-num">09</span>
-    <div class="chapter-head"><small>Étape 9</small><h2>Services Docker</h2></div>
-    <p>Chaque service est une « stack » dans <code>/opt/stacks</code>. Un seul fichier <code>global.env</code> contient toutes les variables, et <code>pixobordj.sh</code> les gère toutes.</p>
+    <div class="chapter-head"><small>Étape 9 · 1 h</small><h2>Services Docker</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Chaque service est une « stack » dans <code>/opt/stacks</code>. Un seul fichier <code>global.env</code> contient toutes les variables, et <code>pixobordj.sh</code> les gère toutes.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Une <strong>stack</strong> est un groupe de conteneurs décrit par un fichier <code>compose.yaml</code>. <code>pixobordj.sh</code> lance chaque stack avec le même <code>global.env</code> : une adresse ou un mot de passe ne se tape qu'une fois.</p></div></div>
     <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>VM 102</div>
 <pre>curl -fsSL https://get.docker.com | sudo sh &amp;&amp; sudo usermod -aG docker $USER   <span class="c"># puis reconnecte-toi</span>
 <span class="c"># libérer le port 53 pour AdGuard</span>
@@ -427,13 +561,20 @@ cp global.env.example global.env &amp;&amp; nano global.env   <span class="c"># 
             <tr><td>Ajouter un service</td><td><code>/opt/stacks/&lt;nom&gt;/compose.yaml</code>, variables dans <code>global.env</code>, puis <code>./pixobordj.sh setup &amp;&amp; ./pixobordj.sh up &lt;nom&gt;</code></td></tr>
         </tbody>
     </table></div>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span><code>./pixobordj.sh ps</code> montre tous les conteneurs <em>running</em>, et <code>http://192.168.1.30:3001</code> affiche Homepage.</p>
+    </div></div>
 </article>
 
 <!-- 10 -->
 <article class="chapter" id="parefeu">
     <span class="chapter-num">10</span>
-    <div class="chapter-head"><small>Étape 10</small><h2>Pare-feu</h2></div>
-    <p>Les règles décident qui parle à qui. Elles restent visibles et modifiables dans l'interface (VM → Firewall).</p>
+    <div class="chapter-head"><small>Étape 10 · 15 min</small><h2>Pare-feu</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Les règles décident qui parle à qui. Elles restent visibles et modifiables dans l'interface (VM → Firewall).</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Le pare-feu de Proxmox filtre au niveau de chaque carte réseau virtuelle. Si la passerelle ou Jellyfin, exposés à Internet, sont piratés, ils ne peuvent pas atteindre la VM docker ni les autres appareils de la maison.</p></div></div>
     <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC (racine du projet)</div>
 <pre>scp proxmox/firewall/*.fw root@192.168.1.10:/etc/pve/firewall/</pre></div>
     <div class="table-wrap"><table>
@@ -449,19 +590,28 @@ cp global.env.example global.env &amp;&amp; nano global.env   <span class="c"># 
     <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>LXC 101 — test d'isolation</div>
 <pre>curl -m 3 http://192.168.1.30:3001     <span class="c"># doit ÉCHOUER</span>
 curl -m 3 https://jellyfin.org         <span class="c"># doit réussir</span></pre></div>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Le premier <code>curl</code> échoue au bout de 3 secondes, le second répond.</p>
+    </div></div>
 </article>
 
 <!-- 11 -->
 <article class="chapter" id="ecran">
     <span class="chapter-num">11</span>
-    <div class="chapter-head"><small>Étape 11</small><h2>Écran du serveur</h2></div>
-    <p>Un écran branché sur la carte mère affiche le tableau de bord Homepage dès le démarrage, éteint de 23 h à 7 h.</p>
+    <div class="chapter-head"><small>Étape 11 · 20 min</small><h2>Écran du serveur</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Un écran branché sur la carte mère affiche le tableau de bord Homepage dès le démarrage, éteint de 23 h à 7 h.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Le mode <strong>kiosque</strong> lance un navigateur plein écran sans bureau : il démarre avec le PC et n'affiche qu'une page, ici Homepage.</p></div></div>
+    <figure class="figure-shot"><img src="static/assets/captures/homepage.webp" width="1280" height="812" loading="lazy" alt="Exemple de tableau de bord Homepage avec des tuiles de services et leurs statistiques">
+        <figcaption>Homepage, capture du projet officiel (GPL-3.0). La tienne affiche les services PixoBordj avec le thème et la mascotte du projet.</figcaption></figure>
     <div class="terminal-card"><div class="terminal-bar"><i></i><i></i><i></i>PC puis hôte Proxmox</div>
 <pre>scp -r proxmox/hote root@192.168.1.10:/root/
 <span class="c"># sur l'hôte Proxmox :</span>
 bash /root/hote/install-glances.sh     <span class="c"># métriques matérielles + jeton API Proxmox</span>
 bash /root/hote/install-kiosk.sh       <span class="c"># affichage plein écran au démarrage</span></pre></div>
-    <ol>
+    <ol class="todo">
         <li><code>install-glances.sh</code> affiche le <strong>secret du jeton Proxmox</strong> : copie-le dans <code>global.env</code> (<code>PVE_TOKEN_SECRET</code>), avec <code>PVE_NODE</code>.</li>
         <li>Jellyfin → <span class="ui">Tableau de bord → Clés API → +</span> → <code>JELLYFIN_API_KEY</code>.</li>
         <li><code>ADGUARD_USER</code> / <code>ADGUARD_PASSWORD</code>, puis sur la VM docker : <code>./pixobordj.sh up infra</code>.</li>
@@ -481,22 +631,44 @@ bash /root/hote/install-kiosk.sh       <span class="c"># affichage plein écran 
         <li><strong>Zoom</strong> : choisi selon la résolution ; pour forcer : <code>bash /root/hote/install-kiosk.sh "" 1.1</code>.</li>
         <li><strong>Écran</strong> : <code>ecran off</code> / <code>ecran on</code>.</li>
     </ul>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Au redémarrage, l'écran affiche Homepage avec les jauges de Proxmox, Jellyfin et AdGuard remplies.</p>
+    </div></div>
 </article>
 
 <!-- 12 -->
 <article class="chapter" id="partage">
     <span class="chapter-num">12</span>
-    <div class="chapter-head"><small>Étape 12 · optionnelle</small><h2>Partage public</h2></div>
-    <p>Partager un fichier avec quelqu'un hors de la maison, via un lien FileBrowser protégé.</p>
-    <p>Dans <code>/etc/caddy/Caddyfile</code> de la passerelle, décommente le bloc <code>partage.mondomaine.fr</code>, puis <code>systemctl reload caddy</code>.
-        Les liens de partage (mot de passe + expiration) deviennent accessibles depuis Internet ; la connexion à FileBrowser reste réservée à la maison et au VPN.</p>
+    <div class="chapter-head"><small>Étape 12 · optionnelle · 10 min</small><h2>Partage public</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Partager un fichier avec quelqu'un hors de la maison, via un lien FileBrowser protégé par mot de passe et limité dans le temps.</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un lien de partage ne donne accès qu'à un fichier ou un dossier, avec mot de passe et date d'expiration. L'interface de FileBrowser, elle, reste fermée depuis Internet.</p></div></div>
+    <ol class="todo">
+        <li><p>Dans <code>/etc/caddy/Caddyfile</code> de la passerelle, décommente le bloc <code>partage.mondomaine.fr</code>, puis <code>systemctl reload caddy</code>.
+            Seules les adresses en <code>/public/…</code> (les liens de partage) passent ; la connexion à FileBrowser reste réservée à la maison et au VPN.</p></li>
+        <li><p>Dans FileBrowser (<code>http://192.168.1.30:8083</code>) : clic droit sur un fichier → <span class="ui">Partager</span> → <span class="ui">Durée</span>,
+            <span class="ui">Mot de passe facultatif</span> (mets-en un), puis <span class="ui">Partager</span>. Copie le lien : il commence par <code>https://partage.mondomaine.fr/public/share/</code>.</p>
+            <div class="shots">
+                <figure><a href="static/assets/captures/filebrowser-partage.webp"><img src="static/assets/captures/filebrowser-partage.webp" width="1280" height="800" loading="lazy" alt="FileBrowser Quantum, fenêtre Partager : durée 48 heures et mot de passe"></a>
+                    <figcaption><b>1</b><span>Un lien de 48 h avec mot de passe. Le domaine du lien vient de <code>DOMAIN</code> dans <code>global.env</code> (réglage <code>externalUrl</code> de <code>stacks/filebrowser/filebrowser.yaml</code>).</span></figcaption></figure>
+            </div></li>
+    </ol>
+    <div class="note note-ok"><span class="sprite bot" aria-hidden="true"></span><div>
+        <p><span class="note-label">Résultat attendu</span>Un lien de partage s'ouvre depuis un téléphone en 4G, et <code>https://partage.mondomaine.fr</code> sans lien ne montre pas la connexion FileBrowser.</p>
+    </div></div>
 </article>
 
 <!-- 13 -->
 <article class="chapter" id="quotidien">
     <span class="chapter-num">13</span>
-    <div class="chapter-head"><small>Étape 13</small><h2>Au quotidien</h2></div>
-    <p>Quelques gestes par mois suffisent. Ordre de démarrage : passerelle (1) → Jellyfin (2) → docker (3).</p>
+    <div class="chapter-head"><small>Étape 13 · 10 min / mois</small><h2>Au quotidien</h2></div>
+    <div class="guide-says">
+        <span class="sprite perso" aria-hidden="true"></span>
+        <p class="bubble">Quelques gestes par mois suffisent. Ordre de démarrage : passerelle (1) → Jellyfin (2) → docker (3).</p>
+    </div>
+    <div class="note note-learn"><b aria-hidden="true">?</b><div><p><span class="note-label">Comprendre</span>Un <strong>snapshot</strong> fige une VM à un instant, sur le même disque : idéal avant une mise à jour, inutile si le disque meurt. Une <strong>sauvegarde</strong> est une copie sur un autre disque : c'est elle qui protège des pannes.</p></div></div>
     <div class="table-wrap"><table>
         <thead><tr><th>Quoi</th><th>Comment</th></tr></thead>
         <tbody>

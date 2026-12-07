@@ -16,7 +16,7 @@ PixoBordj does not include or redistribute third-party software. The guides
 and Compose files only reference container images and programs published by
 their own authors (Jellyfin, AdGuard Home, WireGuard / wg-easy, Caddy,
 CrowdSec, Proxmox VE, Vaultwarden, AFFiNE, Invidious, Kopia, Dockge, Homepage,
-FileBrowser and others). Each remains under its own license, and its name is
+FileBrowser Quantum and others). Each remains under its own license, and its name is
 the trademark of its owner. PixoBordj is not affiliated with, endorsed by or
 sponsored by any of them.
 

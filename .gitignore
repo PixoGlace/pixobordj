@@ -36,3 +36,6 @@ graphify-out/
 .vscode/
 .idea/
 .claude/
+
+# Inventaire des machines (adresses de la maison)
+repartition/machines.ini

@@ -4,7 +4,8 @@ Tableau de bord du Raspberry Pi — une page + une petite API JSON.
   GET /                 la page (thème de l'écran des prières, pensée pour 2K)
   GET /api/meta         ville, fuseau, nom du Pi, sources actives
   GET /api/system       CPU, RAM, température, fréquence, disques, réseau
-  GET /api/containers   conteneurs Docker (via le proxy en lecture seule)
+  GET /api/containers   conteneurs Docker (via le proxy en lecture seule), + ceux des autres machines
+  GET /api/machines     CPU, RAM, température des autres machines (MACHINES)
   GET /api/prayers      horaires du jour (relais de l'app prières, si activée)
   GET /api/calendar     mois en cours : jours fériés (+ hégirien et fêtes islamiques si prières)
   GET /api/weather      météo (Open-Meteo, seul appel vers Internet)
@@ -27,6 +28,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from functools import wraps
 from pathlib import Path
+from urllib.parse import urlparse
 from urllib.request import Request, urlopen
 from zoneinfo import ZoneInfo
 
@@ -61,6 +63,8 @@ JELLYFIN_AUTH = {"Authorization": f'MediaBrowser Token="{JELLYFIN_API_KEY}"'}
 WG_URL = os.getenv("WG_URL", "http://host.docker.internal:51821")   # wg-easy est sur son propre réseau
 WG_USER = os.getenv("WG_USER", "")
 WG_PASSWORD = os.getenv("WG_PASSWORD", "")
+# Plusieurs machines : "nom=http://IP:port,…" = les tableaux des autres machines (lus en HTTP, rien d'autre)
+MACHINES = [tuple(x.strip() for x in m.split("=", 1)) for m in os.getenv("MACHINES", "").split(",") if "=" in m]
 WG_ONLINE_SECONDS = 180       # WireGuard refait une poignée de main toutes les 2 min tant que ça discute
 
 app = FastAPI(title="Tableau de bord", docs_url=None, redoc_url=None)
@@ -156,12 +160,15 @@ def system() -> dict:
 
     mem = {k: int(v.split()[0]) * 1024 for k, v in
            (line.split(":", 1) for line in read("/proc/meminfo").splitlines())}
-    disks = []
+    disks, seen = [], set()
     for label, path in DISKS.items():
         try:
-            st = os.statvfs(path)
+            st, dev = os.statvfs(path), os.stat(path).st_dev
         except OSError:
             continue
+        if dev in seen:               # machine sans disque des médias : /media est sur le disque système
+            continue
+        seen.add(dev)
         total = st.f_blocks * st.f_frsize
         disks.append({"label": label, "total": total, "used": total - st.f_bavail * st.f_frsize})
 
@@ -222,14 +229,48 @@ def _container(c: dict) -> dict:
     return out
 
 
-@app.get("/api/containers")
 @cached(4)
 @safe
-def containers() -> dict:
+def local_containers() -> dict:
     lst = get_json(f"{DOCKER_URL}/containers/json?all=1")
     with ThreadPoolExecutor(8) as ex:
         items = list(ex.map(_container, lst))
     return {"items": sorted(items, key=lambda c: c["name"])}
+
+
+def _remote_containers(machine: tuple[str, str]) -> list[dict]:
+    name, url = machine
+    where = {"host": name, "host_ip": urlparse(url).hostname}      # host_ip : pour ouvrir le service depuis la page
+    try:
+        items = get_json(f"{url}/api/containers?local=1")["items"]
+    except Exception:  # noqa: BLE001 — machine éteinte ou injoignable : on le montre comme une panne
+        return [{"name": name, "state": "injoignable", "health": None, "since": None, "cpu": None, "mem": None, **where}]
+    return [dict(c, **where) for c in items]
+
+
+@app.get("/api/containers")
+def containers(local: bool = False) -> dict:
+    mine = local_containers()
+    if local or not MACHINES or "error" in mine:
+        return mine
+    with ThreadPoolExecutor(len(MACHINES)) as ex:
+        others = [c for lst in ex.map(_remote_containers, MACHINES) for c in lst]
+    return {"items": mine["items"] + others}
+
+
+@app.get("/api/machines")
+@cached(3)
+def machines() -> dict:
+    def one(m):
+        name, url = m
+        try:
+            return {"name": name, **get_json(f"{url}/api/system")}
+        except Exception as exc:  # noqa: BLE001
+            return {"name": name, "error": f"{type(exc).__name__}: {exc}"}
+    if not MACHINES:
+        return {"items": []}
+    with ThreadPoolExecutor(len(MACHINES)) as ex:
+        return {"items": list(ex.map(one, MACHINES))}
 
 
 # ---------------------------------------------------------------------------
